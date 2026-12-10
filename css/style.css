@@ -300,7 +300,6 @@ button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
   100% { transform: scale(1); }
 }
 .acard-answer.pop { animation: telop-pop .6s cubic-bezier(.2, .8, .3, 1.2) both; }
-@media (prefers-reduced-motion: reduce) { .acard-answer.pop { animation: none; } }
 .acard-credit { margin: 1cqw 0 0; font-size: max(12px, 1.5cqw); color: #c8ced8; text-align: right; }
 
 /* 開始前: 動画の枠に利用規約とプライバシーポリシー、下の欄にタイトルと「はじめる」 */
