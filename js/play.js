@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210s';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210s';
-import { SoundBoard } from './sound.js?v=20261210s';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210s';
+import { SegmentPlayer } from './youtube.js?v=20261210t';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210t';
+import { SoundBoard } from './sound.js?v=20261210t';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210t';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -95,7 +95,7 @@ async function init() {
 function preloadFont() {
   if (!document.fonts) return;
   const chars = [
-    '再生中…時間切れ0123456789',
+    '再生中…時間切れ「▶正解」でもう一度再生できます0123456789',
     ...state.quiz.questions.flatMap((x) => [x.problemText, x.answerText]),
   ].join('');
   document.fonts.load('900 32px "Noto Sans JP"', [...new Set(chars)].join('')).catch(() => {});
@@ -333,14 +333,23 @@ function renderWindow() {
       text = question.problemText;
       break;
     case 'review':
-      badge = replaying;
-      if (state.playing !== 'problem' && question.explanation.trim()) {
+      if (state.playing === 'problem') {
+        // 問題映像をもう一度再生している間は、正解も解説も出さない
+        badge = replaying;
+        text = question.problemText;
+      } else if (question.explanation.trim()) {
+        // 解説を表示し、見出しで「もう一度再生」を促す
         label = '解説';
+        badge = state.playing ? replaying : '「▶正解」でもう一度再生できます';
         text = question.explanation;
         kind = 'answer';
         expl = true;
       } else {
-        text = question.problemText;
+        // 解説が無い問題は、「もう一度再生」を促す
+        badge = replaying;
+        text = state.playing ? '再生中…' : '「▶正解」でもう一度再生できます';
+        kind = 'answer';
+        waiting = true;
       }
       break;
     case 'error':
