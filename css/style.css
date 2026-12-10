@@ -159,51 +159,77 @@ button.danger { border-color: var(--error); color: var(--error); }
 #share-url { font-size: 14px; word-break: break-all; }
 
 /* ---- プレイ画面 ---- */
-.play-top {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px clamp(16px, 3vw, 32px);
-  border-bottom: 1px solid var(--line);
-}
-.play-title h1 { margin: 0; font-size: 20px; line-height: 1.3; }
-.author { margin: 0; font-size: 14px; color: var(--ink-sub); }
-.play-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.progress { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
-.toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; cursor: pointer; }
-.toggle input { width: 20px; height: 20px; }
-
+.play-body { min-height: 100vh; }
 .play {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 20px;
-  padding: 20px clamp(16px, 3vw, 32px) 40px; align-items: start;
+  /* 操作欄の分を残して、画面の高さに収まる大きさで動画を表示する */
+  width: min(100%, calc((100vh - 170px) * 16 / 9));
+  min-width: min(100%, 480px);
+  margin: 0 auto;
+  padding: 16px;
 }
-@media (max-width: 960px) { .play { grid-template-columns: minmax(0, 1fr); } }
+.play-frame { container-type: inline-size; border-radius: 6px; }
 
+/* 動画の上に重ねる表示（文字の大きさは動画の幅に合わせて変わる） */
+.overlay {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  padding: 5cqw;
+  background: rgba(6, 8, 12, .62);
+}
+.overlay-panel {
+  width: 100%; max-width: 86cqw;
+  padding: 3.2cqw 4cqw;
+  background: rgba(16, 20, 28, .92);
+  border: .3cqw solid var(--accent);
+  border-radius: 1.4cqw;
+  text-align: center;
+}
+.overlay[data-kind="answer"] .overlay-panel { border-color: var(--ok); }
+.overlay[data-kind="error"] .overlay-panel { border-color: var(--error); }
+.ov-label { margin: 0 0 1cqw; font-size: 2.6cqw; font-weight: 700; color: var(--accent); }
+.overlay[data-kind="answer"] .ov-label { color: var(--ok); }
+.overlay[data-kind="error"] .ov-label { color: var(--error); }
+.ov-text { margin: 0; font-size: 4.4cqw; line-height: 1.4; font-weight: 700; color: #ffffff; white-space: pre-wrap; text-wrap: balance; }
+.ov-sub { margin: 1.6cqw 0 0; font-size: 2.6cqw; line-height: 1.55; color: #e4e8ee; white-space: pre-wrap; }
+.ov-sub:empty, .ov-count:empty { display: none; }
+.ov-count {
+  margin: 2cqw auto 0; display: inline-grid; place-items: center;
+  min-width: 11cqw; height: 11cqw; padding: 0 2cqw;
+  font-size: 6cqw; font-weight: 800; font-variant-numeric: tabular-nums; color: #ffffff;
+  border: .5cqw solid var(--accent); border-radius: 999px;
+}
+.ov-count[data-kind="soon"] { color: var(--busy); border-color: var(--busy); }
+.ov-count[data-kind="over"] { font-size: 4cqw; color: var(--error); border-color: var(--error); }
+
+/* 開始・結果画面 */
 .cover {
   position: absolute; inset: 0; z-index: 2;
-  display: grid; place-items: center; padding: 20px;
-  background: rgba(10, 12, 16, .94);
+  display: grid; place-items: center; padding: 4cqw;
+  background: rgba(10, 12, 16, .96);
+  overflow-y: auto;
 }
-.intro { text-align: center; max-width: 640px; }
-.intro-kicker { margin: 0 0 6px; color: var(--accent); font-weight: 700; }
-.intro h2 { font-size: clamp(22px, 3.4vw, 36px); line-height: 1.25; margin: 0 0 10px; }
-.intro-meta { margin: 0 0 20px; color: var(--ink-sub); }
+.intro { text-align: center; max-width: 80cqw; }
+.intro-kicker { margin: 0 0 1cqw; color: var(--accent); font-weight: 700; font-size: max(15px, 2.2cqw); }
+.intro h1 { margin: 0 0 1.4cqw; font-size: max(22px, 4.6cqw); line-height: 1.25; text-wrap: balance; }
+.intro-meta { margin: 0 0 3cqw; color: var(--ink-sub); font-size: max(15px, 2.2cqw); }
 button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
-
-.result-list { text-align: left; margin: 0 auto 20px; padding-left: 1.6em; max-height: 40vh; overflow-y: auto; }
+.result-list { text-align: left; margin: 0 auto 3cqw; padding-left: 1.6em; max-height: 40cqw; overflow-y: auto; font-size: max(15px, 2cqw); }
 .result-list li { margin: 4px 0; }
 .mark { display: inline-block; width: 1.6em; font-weight: 700; }
 .mark.o { color: var(--ok); }
 .mark.x { color: var(--error); }
 
-.stage { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
-.q-label { margin: 0; color: var(--accent); font-weight: 700; }
-.q-text-big { margin: 6px 0 12px; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.45; font-weight: 700; white-space: pre-wrap; }
-.countdown { margin: 0 0 12px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.4em; }
-.countdown[data-kind="soon"] { color: var(--busy); }
-.countdown[data-kind="over"] { color: var(--error); }
-.answer { margin: 0 0 14px; padding: 12px 14px; background: var(--panel-2); border-left: 4px solid var(--ok); border-radius: 6px; }
-.answer-label { margin: 0; color: var(--ok); font-weight: 700; font-size: 14px; }
-.answer-text { margin: 2px 0 8px; font-size: 22px; font-weight: 700; white-space: pre-wrap; }
-.explanation { margin: 0; white-space: pre-wrap; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 操作欄（動画の下） */
+.control-bar { margin-top: 12px; display: grid; gap: 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; min-height: 52px; align-items: center; }
+.control-bar .status { margin: 0; min-height: 0; }
+.control-bar .status:empty { display: none; }
+.sub-controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+.progress { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; cursor: pointer; }
+.toggle input { width: 20px; height: 20px; }
 .mark-btn.o[aria-pressed="true"] { background: var(--ok); color: #0b2a1a; border-color: var(--ok); font-weight: 700; }
 .mark-btn.x[aria-pressed="true"] { background: var(--error); color: #3a0d0d; border-color: var(--error); font-weight: 700; }
