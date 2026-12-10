@@ -188,6 +188,8 @@ button.danger { border-color: var(--error); color: var(--error); }
 .qwin-label { font-weight: 700; font-size: 17px; color: var(--accent); }
 .qwin[data-kind="answer"] .qwin-label { color: var(--ok); }
 .qwin[data-kind="error"] .qwin-label { color: var(--error); }
+/* ラベルが消えても場所は残す */
+.qwin-state[hidden] { display: inline-block !important; visibility: hidden; }
 .qwin-state {
   font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px;
   color: #0d1017; background: var(--busy);
@@ -210,8 +212,9 @@ button.danger { border-color: var(--error); color: var(--error); }
 .qwin-text[data-waiting="1"] { color: #e4e8ee; }
 .qwin-sub { margin: 8px 0 0; font-size: clamp(15px, 1.6vw, 19px); line-height: 1.55; color: #e4e8ee; white-space: pre-wrap; }
 .qwin-sub:empty { display: none; }
-.qwin-count { margin: 0; flex: none; min-width: 1.4em; text-align: center; font-size: clamp(36px, 4.4vw, 56px); line-height: 1; font-variant-numeric: tabular-nums; }
-.qwin-count:empty { display: none; }
+/* カウントダウンの場所は常に確保する（出題した瞬間に問題文の幅が変わらないように） */
+.qwin-count { margin: 0; flex: none; width: clamp(80px, 9vw, 120px); text-align: center; font-size: clamp(36px, 4.4vw, 56px); line-height: 1; font-variant-numeric: tabular-nums; }
+.qwin-count:empty { visibility: hidden; }
 .qwin-count[data-kind="soon"] { color: var(--busy); }
 .qwin-count[data-kind="over"] { color: var(--error); font-size: clamp(20px, 2.2vw, 28px); }
 

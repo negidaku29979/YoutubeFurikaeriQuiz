@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210i';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210i';
-import { SoundBoard } from './sound.js?v=20261210i';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210i';
+import { SegmentPlayer } from './youtube.js?v=20261210j';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210j';
+import { SoundBoard } from './sound.js?v=20261210j';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210j';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -70,6 +70,8 @@ async function init() {
     };
   }
 
+  preloadFont();
+
   player = new SegmentPlayer($('#player'), {
     onSegmentEnd: handleSegmentEnd,
     onError: handleError,
@@ -81,6 +83,21 @@ async function init() {
     return fatal(err.message);
   }
   render();
+}
+
+/**
+ * テロップの書体を、クイズで使う文字の分だけ先に読み込む。
+ * 初めて問題文を表示したときに書体が切り替わって崩れるのを防ぐ。
+ * 読み込みが終わったら、表示中の文字の大きさを決め直す。
+ */
+function preloadFont() {
+  if (!document.fonts) return;
+  const chars = [
+    '再生中…時間切れ正解を再生で映像に戻ります0123456789',
+    ...state.quiz.questions.flatMap((x) => [x.problemText, x.answerText]),
+  ].join('');
+  document.fonts.load('900 32px "Noto Sans JP"', [...new Set(chars)].join('')).catch(() => {});
+  document.fonts.addEventListener('loadingdone', () => render());
 }
 
 function fatal(message) {
