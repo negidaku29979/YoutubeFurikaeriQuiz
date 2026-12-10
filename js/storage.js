@@ -43,7 +43,7 @@ export function saveDraft(quiz) {
 
 /** プレイ画面の設定 */
 export function loadSettings() {
-  return { scoring: true, ...(read(KEY_SETTINGS) || {}) };
+  return { scoring: true, sound: true, volume: 0.8, ...(read(KEY_SETTINGS) || {}) };
 }
 
 export function saveSettings(settings) {

@@ -1,5 +1,6 @@
 import { SegmentPlayer } from './youtube.js';
 import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js';
+import { SoundBoard } from './sound.js';
 import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -26,7 +27,7 @@ const state = {
 };
 
 let player = null;
-let countdownTimer = null;
+const sound = new SoundBoard();
 
 const q = () => state.quiz.questions[state.index];
 const total = () => state.quiz.questions.length;
@@ -52,6 +53,10 @@ async function init() {
     .join('　');
   $('#link-edit').href = makeShareUrl(code, 'index.html');
   $('#opt-scoring').checked = state.settings.scoring;
+  $('#opt-sound').checked = state.settings.sound;
+  $('#opt-volume').value = String(Math.round(state.settings.volume * 100));
+  sound.setEnabled(state.settings.sound);
+  sound.setVolume(state.settings.volume);
 
   const saved = loadProgress(code);
   if (saved && saved.index > 0 && saved.index < total()) {
@@ -84,6 +89,7 @@ function fatal(message) {
 
 // ---- 進行 ----
 function begin(index) {
+  sound.unlock();
   $('#cover').hidden = true;
   goTo(index);
 }
@@ -136,19 +142,21 @@ function startThinking() {
   const seconds = THINK_TIMES[q().thinkTime]?.seconds ?? null;
   state.remaining = seconds;
   stopCountdown();
+  sound.play('question');
   if (seconds != null) {
-    countdownTimer = setInterval(() => {
-      state.remaining = Math.max(0, state.remaining - 1);
-      if (state.remaining === 0) stopCountdown();
-      renderOverlay();
-    }, 1000);
+    sound.startCountdown(seconds, {
+      onTick: (remaining) => {
+        state.remaining = remaining;
+        renderOverlay();
+      },
+      onEnd: () => {},
+    });
   }
   render();
 }
 
 function stopCountdown() {
-  clearInterval(countdownTimer);
-  countdownTimer = null;
+  sound.stopCountdown();
 }
 
 function reveal() {
@@ -160,6 +168,7 @@ function reveal() {
 
 function mark(value) {
   state.marks[state.index] = state.marks[state.index] === value ? null : value;
+  if (state.marks[state.index]) sound.play(value === 'o' ? 'correct' : 'wrong');
   saveProgress(state.code, { index: state.index, marks: state.marks });
   render();
 }
@@ -306,6 +315,16 @@ $('#opt-scoring').addEventListener('change', (e) => {
   saveSettings(state.settings);
   if (state.phase === 'result') showResult();
   else render();
+});
+$('#opt-sound').addEventListener('change', (e) => {
+  state.settings.sound = e.target.checked;
+  sound.setEnabled(state.settings.sound);
+  saveSettings(state.settings);
+});
+$('#opt-volume').addEventListener('input', (e) => {
+  state.settings.volume = Number(e.target.value) / 100;
+  sound.setVolume(state.settings.volume);
+  saveSettings(state.settings);
 });
 window.addEventListener('hashchange', () => location.reload());
 

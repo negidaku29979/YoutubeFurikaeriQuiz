@@ -233,3 +233,5 @@ button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
 .toggle input { width: 20px; height: 20px; }
 .mark-btn.o[aria-pressed="true"] { background: var(--ok); color: #0b2a1a; border-color: var(--ok); font-weight: 700; }
 .mark-btn.x[aria-pressed="true"] { background: var(--error); color: #3a0d0d; border-color: var(--error); font-weight: 700; }
+
+.toggle input[type="range"] { width: 120px; height: auto; accent-color: var(--accent); }
