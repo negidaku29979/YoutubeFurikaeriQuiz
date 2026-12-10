@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210l';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210l';
-import { SoundBoard } from './sound.js?v=20261210l';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210l';
+import { SegmentPlayer } from './youtube.js?v=20261210n';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210n';
+import { SoundBoard } from './sound.js?v=20261210n';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210n';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -93,7 +93,7 @@ async function init() {
 function preloadFont() {
   if (!document.fonts) return;
   const chars = [
-    '再生中…時間切れ正解を再生で映像に戻ります0123456789',
+    '再生中…時間切れ▶正解で映像に戻ります0123456789',
     ...state.quiz.questions.flatMap((x) => [x.problemText, x.answerText]),
   ].join('');
   document.fonts.load('900 32px "Noto Sans JP"', [...new Set(chars)].join('')).catch(() => {});
@@ -321,7 +321,7 @@ function renderWindow() {
       if (state.playing) {
         text = question.answerText;
       } else {
-        text = '「正解を再生」で映像に戻ります';
+        text = '「▶正解」で映像に戻ります';
         waiting = true;
       }
       break;
@@ -377,8 +377,8 @@ function render() {
   noticeEl.dataset.kind = state.notice ? 'error' : '';
 
   const items = [];
-  const replayProblem = () => button('問題を再生', () => playRange('problem'));
-  const replayAnswer = () => button('正解を再生', () => playRange('answer'));
+  const replayProblem = () => button('▶問題', () => playRange('problem'));
+  const replayAnswer = () => button('▶正解', () => playRange('answer'));
   switch (state.phase) {
     case 'problem':
     case 'thinking':
@@ -397,11 +397,11 @@ function render() {
         x.setAttribute('aria-pressed', String(m === 'x'));
         items.push(o, x);
       }
-      items.push(button(state.index + 1 < total() ? '次の問題へ' : '結果を見る', next, 'primary big'));
+      items.push(button(state.index + 1 < total() ? '次へ' : '結果へ', next, 'primary big'));
       break;
     }
     case 'error':
-      items.push(button(state.index + 1 < total() ? 'この問題を飛ばす' : '結果を見る', next, 'primary big'));
+      items.push(button(state.index + 1 < total() ? '飛ばす' : '結果へ', next, 'primary big'));
       break;
     default:
       break;
