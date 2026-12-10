@@ -78,15 +78,16 @@ export const ERROR_MESSAGES = {
   150: '投稿者が埋め込み再生を許可していないため、この動画は使用できません。',
   152: 'この動画は埋め込み再生できません（地域制限・年齢制限などの可能性があります）。',
   153: '埋め込み元の確認に失敗しました。サイトの設定に問題がある可能性があります。',
-  timeout: '動画の再生を確認できませんでした。メンバー限定・年齢制限・地域制限などの可能性があります。',
 };
 
 /**
  * 1つのプレーヤーで「読み込み・再生可否の確認・区間再生」を行う。
  */
 export class SegmentPlayer {
-  constructor(container, { onTime, onSegmentEnd, onStateChange } = {}) {
+  constructor(container, { onTime, onSegmentEnd, onStateChange, onError } = {}) {
     this.container = container;
+    this.onError = onError || (() => {});
+    this.waitingPlay = false; // 再生開始（広告の後を含む）を待っている間は停止判定をしない
     this.onTime = onTime || (() => {});
     this.onSegmentEnd = onSegmentEnd || (() => {});
     this.onStateChange = onStateChange || (() => {});
@@ -151,9 +152,18 @@ export class SegmentPlayer {
         },
       };
       this.pendingCheck = check;
+      // 埋め込み禁止などのエラーは読み込み直後に返る。
+      // 一定時間エラーが無ければ、広告の再生中などとみなして使用可能と判断する。
       check.timeout = setTimeout(() => {
-        check.finish({ ok: false, code: 'timeout', message: ERROR_MESSAGES.timeout });
-      }, 15000);
+        this.player.pauseVideo();
+        this.player.unMute();
+        const info = {
+          title: this.player.getVideoData()?.title || '',
+          duration: Math.floor(this.player.getDuration() || 0),
+        };
+        this.verified.set(videoId, info);
+        check.finish({ ok: true, slow: true, ...info });
+      }, 8000);
       // 音を出さずに一瞬再生して、埋め込み再生が許可されているかを確かめる
       this.player.mute();
       this.player.loadVideoById({ videoId, startSeconds: startAt });
@@ -165,9 +175,30 @@ export class SegmentPlayer {
     return this.videoId === videoId && this.verified.has(videoId) && !this.pendingCheck;
   }
 
+  /**
+   * 指定した動画の範囲を再生する（プレイ画面用）。
+   * 事前確認はせず、そのまま再生する。広告が入った場合は広告の後に範囲が再生される。
+   * 再生できない場合は onError が呼ばれる。
+   */
+  playRange(videoId, start, end) {
+    if (!this.player) return;
+    this.player.unMute();
+    this.stopAt = end;
+    this.waitingPlay = true;
+    const loaded = this.player.getVideoData?.()?.video_id;
+    if (loaded === videoId) {
+      this.player.seekTo(start, true);
+      this.player.playVideo();
+    } else {
+      this.videoId = videoId;
+      this.player.loadVideoById({ videoId, startSeconds: start });
+    }
+  }
+
   playSegment(start, end) {
     if (!this.player) return;
     this.stopAt = end;
+    this.waitingPlay = true;
     this.player.seekTo(start, true);
     this.player.playVideo();
   }
@@ -198,6 +229,7 @@ export class SegmentPlayer {
 
   #handleState(state) {
     const check = this.pendingCheck;
+    if (state === window.YT.PlayerState.PLAYING) this.waitingPlay = false;
     if (check && state === window.YT.PlayerState.PLAYING) {
       this.player.pauseVideo();
       this.player.seekTo(check.startAt, true);
@@ -217,14 +249,18 @@ export class SegmentPlayer {
     if (this.pendingCheck) {
       this.player.unMute();
       this.pendingCheck.finish({ ok: false, code, message });
+      return;
     }
+    this.stopAt = null;
+    this.waitingPlay = false;
+    this.onError(code, message);
   }
 
   #tick() {
     if (!this.player?.getCurrentTime) return;
     const t = this.player.getCurrentTime();
     this.onTime(t);
-    if (this.stopAt != null && t >= this.stopAt) {
+    if (this.stopAt != null && !this.waitingPlay && t >= this.stopAt) {
       this.stopAt = null;
       this.player.pauseVideo();
       this.onSegmentEnd();

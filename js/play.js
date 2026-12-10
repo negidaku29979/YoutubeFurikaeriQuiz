@@ -5,7 +5,7 @@ import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress }
 const $ = (sel) => document.querySelector(sel);
 
 // ---- 状態 ----
-// phase: intro / loading / problem / thinking / answer / error / result
+// phase: intro / problem / thinking / answer / error / result
 const state = {
   code: null,
   quiz: null,
@@ -59,6 +59,7 @@ async function init() {
 
   player = new SegmentPlayer($('#player'), {
     onSegmentEnd: handleSegmentEnd,
+    onError: handleError,
   });
   try {
     await player.init();
@@ -81,45 +82,34 @@ function begin(index) {
   goTo(index);
 }
 
-async function ensureVideo(videoId, start) {
-  if (player.isReady(videoId)) return { ok: true };
-  return player.load(videoId, start);
-}
-
-async function goTo(index) {
-  const run = ++state.run;
+function goTo(index) {
+  ++state.run;
   stopCountdown();
   player.pause();
   state.playing = null;
   state.index = index;
-  state.phase = 'loading';
-  saveProgress(state.code, { index, marks: state.marks });
-  render();
-
-  const { problem } = q();
-  const result = await ensureVideo(problem.videoId, problem.start);
-  if (run !== state.run) return;
-  if (!result.ok) {
-    state.phase = 'error';
-    render(`この問題の動画を再生できません。${result.message || ''}`);
-    return;
-  }
   state.phase = 'problem';
+  saveProgress(state.code, { index, marks: state.marks });
   playRange('problem');
   render();
 }
 
-async function playRange(which) {
-  const run = state.run;
+function playRange(which) {
   const r = q()[which];
-  const result = await ensureVideo(r.videoId, r.start);
-  if (run !== state.run) return;
-  if (!result.ok) {
-    render(`${which === 'problem' ? '問題' : '正解'}の動画を再生できません。${result.message || ''}`);
-    return;
-  }
   state.playing = which;
-  player.playSegment(r.start, r.end);
+  player.playRange(r.videoId, r.start, r.end);
+}
+
+/** 再生できなかったとき */
+function handleError(code, message) {
+  const which = state.playing;
+  state.playing = null;
+  if (which === 'problem' && state.phase === 'problem') {
+    state.phase = 'error';
+    render(`この問題の動画を再生できません。${message}`);
+  } else {
+    render(`${which === 'answer' ? '正解' : '問題'}の動画を再生できません。${message}`);
+  }
 }
 
 function handleSegmentEnd() {
@@ -243,8 +233,8 @@ function render(notice = '') {
   renderCountdown();
 
   const noticeEl = $('#notice');
-  noticeEl.textContent = notice || (state.phase === 'loading' ? '動画を準備しています…' : '');
-  noticeEl.dataset.kind = notice ? 'error' : state.phase === 'loading' ? 'busy' : '';
+  noticeEl.textContent = notice;
+  noticeEl.dataset.kind = notice ? 'error' : '';
 
   const c = $('#controls');
   const items = [];

@@ -108,7 +108,13 @@ async function loadVideo(videoId, { startHint = null } = {}) {
   }
   state.durations[videoId] = result.duration;
   $('#now-duration').textContent = result.duration ? `/ ${formatTime(result.duration)}` : '';
-  setStatus(status, `使用できます：${result.title || videoId}`, 'ok');
+  setStatus(
+    status,
+    result.slow
+      ? `使用できます：${result.title || videoId}（確認中に広告が流れた可能性があります。広告が終わってから操作してください）`
+      : `使用できます：${result.title || videoId}`,
+    'ok',
+  );
 
   if (target.videoId !== videoId) {
     const base = startHint ?? 0;
