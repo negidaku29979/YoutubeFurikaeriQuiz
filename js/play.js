@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210q';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210q';
-import { SoundBoard } from './sound.js?v=20261210q';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210q';
+import { SegmentPlayer } from './youtube.js?v=20261210r';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210r';
+import { SoundBoard } from './sound.js?v=20261210r';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210r';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -338,7 +338,9 @@ function renderWindow() {
       badge = replaying;
       kind = 'answer';
       if (state.playing) {
-        text = question.answerText;
+        // もう一度再生している間は、最初の正解映像のときと同じ表示にする（正解を大きく出さない）
+        text = '再生中…';
+        waiting = true;
       } else {
         text = '「▶正解」で映像に戻ります';
         waiting = true;
