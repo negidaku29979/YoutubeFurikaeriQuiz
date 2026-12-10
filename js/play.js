@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210h';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210h';
-import { SoundBoard } from './sound.js?v=20261210h';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210h';
+import { SegmentPlayer } from './youtube.js?v=20261210i';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210i';
+import { SoundBoard } from './sound.js?v=20261210i';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210i';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -259,8 +259,8 @@ function renderAnswerCard() {
   const answer = $('#acard-answer');
   const expl = $('#acard-expl');
   expl.style.fontSize = `${Math.round(w * 0.028)}px`;
-  fitText(answer, Math.round(w * 0.075), Math.round(w * 0.03));
-  fitText(expl, Math.round(w * 0.03), 12);
+  fitText(answer, Math.round(w * 0.075), 8);
+  fitText(expl, Math.round(w * 0.03), 7);
 }
 
 /** 出題ウィンドウ（動画の下） */
@@ -342,8 +342,8 @@ function renderWindow() {
 
   // 文字の大きさ: 待機中の表示は控えめに、問題文・正解は大きく。長ければ収まるまで小さくする
   const base = $('#qwin').clientWidth;
-  if (waiting) fitText(t, Math.round(Math.min(26, base * 0.034)), 11);
-  else fitText(t, Math.round(Math.min(42, base * 0.05)), 11);
+  if (waiting) fitText(t, Math.round(Math.min(26, base * 0.034)), 7);
+  else fitText(t, Math.round(Math.min(42, base * 0.05)), 7);
 }
 
 function render() {
