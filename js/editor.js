@@ -1,4 +1,4 @@
-import { SegmentPlayer, parseVideoId, parseStartParam } from './youtube.js?v=20261210c';
+import { SegmentPlayer, parseVideoId, parseStartParam } from './youtube.js?v=20261210d';
 import {
   THINK_TIMES,
   formatTime,
@@ -10,8 +10,8 @@ import {
   makeShareUrl,
   extractShareCode,
   readShareCode,
-} from './quizdata.js?v=20261210c';
-import { loadDraft, saveDraft } from './storage.js?v=20261210c';
+} from './quizdata.js?v=20261210d';
+import { loadDraft, saveDraft } from './storage.js?v=20261210d';
 
 const DISCORD_LIMIT = 2000;
 const $ = (sel) => document.querySelector(sel);
@@ -441,14 +441,25 @@ $('#btn-try').addEventListener('click', async () => {
 });
 
 $('#btn-copy').addEventListener('click', async () => {
-  const text = $('#share-url').value;
+  const area = $('#share-url');
+  const text = area.value;
+  let copied = false;
   try {
     await navigator.clipboard.writeText(text);
-    setStatus($('#share-status'), 'URLをコピーしました。', 'ok');
+    copied = true;
   } catch {
-    $('#share-url').select();
-    setStatus($('#share-status'), 'コピーできませんでした。表示されているURLを選択してコピーしてください。', 'error');
+    // クリップボードの機能が使えない環境（アプリ内のブラウザなど）では、選択してコピーする方式を使う
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, text.length);
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
   }
+  if (copied) setStatus($('#share-status'), 'URLをコピーしました。', 'ok');
+  else setStatus($('#share-status'), 'コピーできませんでした。表示されているURLを選択した状態にしたので、Ctrl + C でコピーしてください。', 'error');
 });
 
 // ---- ファイル ----
