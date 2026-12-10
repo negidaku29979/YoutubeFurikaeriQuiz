@@ -1,8 +1,8 @@
-import { SegmentPlayer } from './youtube.js?v=20261211a';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261211a';
-import { TERMS_HTML } from './terms.js?v=20261211a';
-import { SoundBoard } from './sound.js?v=20261211a';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261211a';
+import { SegmentPlayer } from './youtube.js?v=20261211b';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261211b';
+import { TERMS_HTML } from './terms.js?v=20261211b';
+import { SoundBoard } from './sound.js?v=20261211b';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261211b';
 
 const $ = (sel) => document.querySelector(sel);
 // 【実験】play-test.html で開いたときは、範囲を再生するたびに開始位置付きでプレーヤーを作り直す

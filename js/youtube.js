@@ -106,7 +106,8 @@ export class SegmentPlayer {
     return {
       width: '100%',
       height: '100%',
-      videoId: extra.videoId,
+      // 動画を指定するときだけ videoId を付ける（未指定の項目があると YouTube が「不正な動画ID」として拒否する）
+      ...(extra.videoId ? { videoId: extra.videoId } : {}),
       playerVars: {
         playsinline: 1,
         rel: 0,
