@@ -1,7 +1,7 @@
 // ブラウザ内への保存（下書き・設定・プレイの進行状況）。
 // 将来サーバー保存を加える場合も、この「保存先」の部分を差し替える形にする。
 
-import { createQuiz, createQuestion } from './quizdata.js?v=20261210f';
+import { createQuiz, createQuestion } from './quizdata.js?v=20261210g';
 
 const KEY_DRAFT = 'furikaeri-quiz:draft:v1';
 const KEY_SETTINGS = 'furikaeri-quiz:settings:v1';

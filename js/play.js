@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210f';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210f';
-import { SoundBoard } from './sound.js?v=20261210f';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210f';
+import { SegmentPlayer } from './youtube.js?v=20261210g';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210g';
+import { SoundBoard } from './sound.js?v=20261210g';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210g';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -28,6 +28,8 @@ const state = {
 
 let player = null;
 const sound = new SoundBoard();
+const AUTO_REVEAL_DELAY = 1500; // 時間切れから正解発表までの間（ミリ秒）
+let autoRevealTimer = null;
 
 const q = () => state.quiz.questions[state.index];
 const total = () => state.quiz.questions.length;
@@ -150,7 +152,14 @@ function startThinking() {
         state.remaining = remaining;
         renderWindow();
       },
-      onEnd: () => {},
+      onEnd: () => {
+        // 時間切れの表示と音のあと、少し置いて自動で正解発表へ進む
+        const index = state.index;
+        clearTimeout(autoRevealTimer);
+        autoRevealTimer = setTimeout(() => {
+          if (state.phase === 'thinking' && state.index === index) reveal();
+        }, AUTO_REVEAL_DELAY);
+      },
     });
   }
   render();
@@ -158,6 +167,8 @@ function startThinking() {
 
 function stopCountdown() {
   sound.stopCountdown();
+  clearTimeout(autoRevealTimer);
+  autoRevealTimer = null;
 }
 
 function reveal() {
