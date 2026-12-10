@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>動画振り返りクイズ エディタ（試作）</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>動画振り返りクイズ <span class="tag">エディタ試作</span></h1>
+    <p class="lead">YouTube の動画を読み込み、問題と正解の再生範囲を指定します。この試作では1問分を作成し、共有URLの長さを確認できます。</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel player-panel" aria-label="動画プレーヤー">
+      <div class="player-frame">
+        <div id="player"><p class="placeholder">右側で動画のURLを読み込むと、ここに表示されます。</p></div>
+      </div>
+      <div class="now">
+        <span class="now-label">現在位置</span>
+        <span id="now-time" class="now-time">0:00</span>
+        <span id="now-duration" class="now-duration"></span>
+      </div>
+      <div class="transport">
+        <button type="button" data-seek="-10">-10秒</button>
+        <button type="button" data-seek="-5">-5秒</button>
+        <button type="button" data-seek="-1">-1秒</button>
+        <button type="button" id="btn-toggle" class="primary">再生</button>
+        <button type="button" data-seek="1">+1秒</button>
+        <button type="button" data-seek="5">+5秒</button>
+        <button type="button" data-seek="10">+10秒</button>
+      </div>
+    </section>
+
+    <section class="panel editor-panel" aria-label="問題の編集">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab" data-tab="problem" aria-selected="true">問題の範囲</button>
+        <button type="button" role="tab" class="tab" data-tab="answer" aria-selected="false">正解の範囲</button>
+      </div>
+
+      <div class="segment">
+        <label class="field">
+          <span class="field-label">YouTube の URL</span>
+          <div class="row">
+            <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+            <button type="button" id="btn-load" class="primary">読み込み</button>
+          </div>
+        </label>
+        <p id="video-status" class="status" role="status"></p>
+
+        <div id="range" class="range" hidden>
+          <div class="range-row">
+            <span class="range-label">開始</span>
+            <input id="start" class="time-input" inputmode="numeric" aria-label="開始位置">
+            <button type="button" data-set="start" class="accent">現在位置を開始に</button>
+            <button type="button" data-nudge="start" data-amount="-1">-1秒</button>
+            <button type="button" data-nudge="start" data-amount="1">+1秒</button>
+            <button type="button" data-goto="start">ここへ移動</button>
+          </div>
+          <div class="range-row">
+            <span class="range-label">終了</span>
+            <input id="end" class="time-input" inputmode="numeric" aria-label="終了位置">
+            <button type="button" data-set="end" class="accent">現在位置を終了に</button>
+            <button type="button" data-nudge="end" data-amount="-1">-1秒</button>
+            <button type="button" data-nudge="end" data-amount="1">+1秒</button>
+            <button type="button" data-goto="end">ここへ移動</button>
+          </div>
+          <div class="range-foot">
+            <span id="range-info" class="range-info"></span>
+            <button type="button" id="btn-play-range" class="primary">この範囲を再生</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="texts">
+        <label class="field" data-for="problem">
+          <span class="field-label">問題文</span>
+          <textarea id="problem-text" rows="2" placeholder="例：この後、配信者が叫んだ言葉は？"></textarea>
+        </label>
+        <div class="field" data-for="problem">
+          <span class="field-label">考え時間</span>
+          <div id="think-times" class="choices"></div>
+        </div>
+        <label class="field" data-for="answer">
+          <span class="field-label">正解文</span>
+          <input id="answer-text" type="text" placeholder="例：「マジで無理！」">
+        </label>
+        <label class="field" data-for="answer">
+          <span class="field-label">解説</span>
+          <textarea id="explanation" rows="3" placeholder="例：ボス戦で3回連続で負けた直後の一言。"></textarea>
+        </label>
+      </div>
+
+      <div class="share">
+        <button type="button" id="btn-share">共有URLを作成して長さを確認</button>
+        <p id="share-info" class="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/editor.js"></script>
+</body>
+</html>

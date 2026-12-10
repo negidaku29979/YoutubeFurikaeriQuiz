@@ -1,0 +1,227 @@
+// YouTube IFrame Player API の読み込みと、区間再生の制御をまとめたモジュール。
+// クイズ管理側とは分離し、動画再生の制御だけを担当する。
+
+let apiPromise = null;
+
+/** IFrame Player API を一度だけ読み込む */
+export function loadYouTubeApi() {
+  if (apiPromise) return apiPromise;
+  apiPromise = new Promise((resolve, reject) => {
+    if (window.YT && window.YT.Player) {
+      resolve(window.YT);
+      return;
+    }
+    const previous = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof previous === 'function') previous();
+      resolve(window.YT);
+    };
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => {
+      apiPromise = null;
+      reject(new Error('YouTube の再生機能を読み込めませんでした。'));
+    };
+    document.head.appendChild(script);
+  });
+  return apiPromise;
+}
+
+/**
+ * 各種形式の YouTube URL から動画IDを取り出す。
+ * 対応: watch?v= / youtu.be / live / shorts / embed / 動画ID単体
+ */
+export function parseVideoId(input) {
+  const text = String(input || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(text)) return text;
+  let url;
+  try {
+    url = new URL(text.startsWith('http') ? text : `https://${text}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^(www|m|music)\./, '');
+  let id = null;
+  if (host === 'youtu.be') {
+    id = url.pathname.split('/')[1];
+  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (url.pathname === '/watch') {
+      id = url.searchParams.get('v');
+    } else {
+      const m = url.pathname.match(/^\/(live|shorts|embed|v)\/([^/?#]+)/);
+      if (m) id = m[2];
+    }
+  }
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+
+/** URL に含まれる t= / start= を秒数で返す（無ければ null） */
+export function parseStartParam(input) {
+  try {
+    const url = new URL(String(input).trim());
+    const t = url.searchParams.get('t') || url.searchParams.get('start');
+    if (!t) return null;
+    if (/^\d+$/.test(t)) return Number(t);
+    const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+    if (!m) return null;
+    return (Number(m[1]) || 0) * 3600 + (Number(m[2]) || 0) * 60 + (Number(m[3]) || 0);
+  } catch {
+    return null;
+  }
+}
+
+export const ERROR_MESSAGES = {
+  2: '動画IDの形式が正しくありません。',
+  5: 'このブラウザでは再生できない動画です。',
+  100: '動画が見つかりません。削除されたか、非公開になっている可能性があります。',
+  101: '投稿者が埋め込み再生を許可していないため、この動画は使用できません。',
+  150: '投稿者が埋め込み再生を許可していないため、この動画は使用できません。',
+  152: 'この動画は埋め込み再生できません（地域制限・年齢制限などの可能性があります）。',
+  153: '埋め込み元の確認に失敗しました。サイトの設定に問題がある可能性があります。',
+  timeout: '動画の再生を確認できませんでした。メンバー限定・年齢制限・地域制限などの可能性があります。',
+};
+
+/**
+ * 1つのプレーヤーで「読み込み・再生可否の確認・区間再生」を行う。
+ */
+export class SegmentPlayer {
+  constructor(container, { onTime, onSegmentEnd, onStateChange } = {}) {
+    this.container = container;
+    this.onTime = onTime || (() => {});
+    this.onSegmentEnd = onSegmentEnd || (() => {});
+    this.onStateChange = onStateChange || (() => {});
+    this.player = null;
+    this.videoId = null;
+    this.stopAt = null;
+    this.verified = new Map(); // videoId -> { title, duration }
+    this.pendingCheck = null;
+    this.timer = null;
+  }
+
+  async init() {
+    const YT = await loadYouTubeApi();
+    await new Promise((resolve) => {
+      const target = document.createElement('div');
+      this.container.replaceChildren(target);
+      this.player = new YT.Player(target, {
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: () => resolve(),
+          onStateChange: (e) => this.#handleState(e.data),
+          onError: (e) => this.#handleError(e.data),
+        },
+      });
+    });
+    const iframe = this.container.querySelector('iframe');
+    if (iframe) iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    this.timer = setInterval(() => this.#tick(), 200);
+  }
+
+  /**
+   * 動画を読み込み、実際に再生できるかを確認する。
+   * 結果: { ok: true, title, duration } または { ok: false, code, message }
+   */
+  load(videoId) {
+    this.stopAt = null;
+    if (this.pendingCheck) this.pendingCheck.finish({ ok: false, code: 'cancel', message: '' });
+    this.videoId = videoId;
+
+    if (this.verified.has(videoId)) {
+      this.player.cueVideoById(videoId);
+      return Promise.resolve({ ok: true, ...this.verified.get(videoId) });
+    }
+
+    return new Promise((resolve) => {
+      const check = {
+        videoId,
+        done: false,
+        finish: (result) => {
+          if (check.done) return;
+          check.done = true;
+          clearTimeout(check.timeout);
+          if (this.pendingCheck === check) this.pendingCheck = null;
+          resolve(result);
+        },
+      };
+      this.pendingCheck = check;
+      check.timeout = setTimeout(() => {
+        check.finish({ ok: false, code: 'timeout', message: ERROR_MESSAGES.timeout });
+      }, 15000);
+      // 音を出さずに一瞬再生して、埋め込み再生が許可されているかを確かめる
+      this.player.mute();
+      this.player.loadVideoById(videoId, 0);
+    });
+  }
+
+  playSegment(start, end) {
+    if (!this.player) return;
+    this.stopAt = end;
+    this.player.seekTo(start, true);
+    this.player.playVideo();
+  }
+
+  seek(seconds) {
+    if (!this.player) return;
+    this.stopAt = null;
+    this.player.seekTo(Math.max(0, seconds), true);
+  }
+
+  play() {
+    this.stopAt = null;
+    this.player?.playVideo();
+  }
+
+  pause() {
+    this.stopAt = null;
+    this.player?.pauseVideo();
+  }
+
+  currentTime() {
+    return this.player?.getCurrentTime?.() ?? 0;
+  }
+
+  duration() {
+    return this.player?.getDuration?.() ?? 0;
+  }
+
+  #handleState(state) {
+    const check = this.pendingCheck;
+    if (check && state === window.YT.PlayerState.PLAYING) {
+      this.player.pauseVideo();
+      this.player.seekTo(0, true);
+      this.player.unMute();
+      const info = {
+        title: this.player.getVideoData()?.title || '',
+        duration: Math.floor(this.player.getDuration() || 0),
+      };
+      this.verified.set(check.videoId, info);
+      check.finish({ ok: true, ...info });
+    }
+    this.onStateChange(state);
+  }
+
+  #handleError(code) {
+    const message = ERROR_MESSAGES[code] || `再生エラーが発生しました（コード ${code}）。`;
+    if (this.pendingCheck) {
+      this.player.unMute();
+      this.pendingCheck.finish({ ok: false, code, message });
+    }
+  }
+
+  #tick() {
+    if (!this.player?.getCurrentTime) return;
+    const t = this.player.getCurrentTime();
+    this.onTime(t);
+    if (this.stopAt != null && t >= this.stopAt) {
+      this.stopAt = null;
+      this.player.pauseVideo();
+      this.onSegmentEnd();
+    }
+  }
+}
