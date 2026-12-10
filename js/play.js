@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210o';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210o';
-import { SoundBoard } from './sound.js?v=20261210o';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210o';
+import { SegmentPlayer } from './youtube.js?v=20261210p';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210p';
+import { SoundBoard } from './sound.js?v=20261210p';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210p';
 
 const $ = (sel) => document.querySelector(sel);
 

@@ -294,10 +294,14 @@ button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
 @media (orientation: portrait) {
   /* 出題ウィンドウを縦に高くして、画面下の余白を使う */
   .play { --qwin-h: clamp(120px, calc(100dvh - 56.25vw - 300px), 300px); }
-  /* カウントダウンは問題文の上に置き、問題文が横幅いっぱいを使えるようにする。
-     カウントダウンの場所は常に確保するので、出題時にテキストエリアの大きさは変わらない */
-  .qwin-body { flex-direction: column-reverse; align-items: stretch; gap: 4px; }
-  .qwin-count { width: auto; height: 1.1em; font-size: clamp(28px, 9vw, 48px); text-align: right; }
-  .qwin-count[data-kind="over"] { font-size: clamp(18px, 5vw, 28px); line-height: 2em; }
-  .qwin-main { flex: 1 1 0; height: auto; }
+    /* カウントダウンは「第1問」の見出しの行の右端に置き、問題文の上に専用の行を作らない */
+  .qwin { position: relative; }
+  .qwin-head { min-height: clamp(30px, 9vw, 46px); }
+  .qwin-count {
+    position: absolute; top: 8px; right: 18px;
+    width: auto; height: clamp(30px, 9vw, 46px);
+    display: flex; align-items: center;
+    font-size: clamp(26px, 8vw, 42px);
+  }
+  .qwin-count[data-kind="over"] { font-size: clamp(18px, 5vw, 28px); }
 }
