@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210n';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210n';
-import { SoundBoard } from './sound.js?v=20261210n';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210n';
+import { SegmentPlayer } from './youtube.js?v=20261210o';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210o';
+import { SoundBoard } from './sound.js?v=20261210o';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210o';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -360,7 +360,8 @@ function renderWindow() {
   // 文字の大きさ: 待機中の表示は控えめに、問題文・正解は大きく。長ければ収まるまで小さくする
   const base = $('#qwin').clientWidth;
   if (waiting) fitText(t, Math.round(Math.min(26, base * 0.034)), 7);
-  else fitText(t, Math.round(Math.min(42, base * 0.05)), 7);
+  // 問題文・正解は、テキストエリアを埋める大きさから始めて、収まるまで縮める
+  else fitText(t, Math.round(Math.min(base * 0.09, t.clientHeight * 0.5)), 7);
 }
 
 function render() {

@@ -293,7 +293,7 @@ button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
 /* ---- 縦長の画面（スマートフォンの縦持ちなど） ---- */
 @media (orientation: portrait) {
   /* 出題ウィンドウを縦に高くして、画面下の余白を使う */
-  .play { --qwin-h: clamp(120px, calc(100vh - 56.25vw - 270px), 340px); }
+  .play { --qwin-h: clamp(120px, calc(100dvh - 56.25vw - 300px), 300px); }
   /* カウントダウンは問題文の上に置き、問題文が横幅いっぱいを使えるようにする。
      カウントダウンの場所は常に確保するので、出題時にテキストエリアの大きさは変わらない */
   .qwin-body { flex-direction: column-reverse; align-items: stretch; gap: 4px; }
