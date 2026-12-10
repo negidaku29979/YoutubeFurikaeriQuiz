@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>動画振り返りクイズ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="play-body">
+  <header class="play-top">
+    <div class="play-title">
+      <h1 id="quiz-title">動画振り返りクイズ</h1>
+      <p id="quiz-author" class="author"></p>
+    </div>
+    <div class="play-tools">
+      <span id="progress" class="progress"></span>
+      <button type="button" id="btn-prev">前の問題</button>
+      <button type="button" id="btn-next">次の問題</button>
+      <label class="toggle"><input type="checkbox" id="opt-scoring"> 採点する</label>
+      <a id="link-edit" class="button-link">このクイズを編集する</a>
+    </div>
+  </header>
+
+  <main class="play">
+    <div class="player-frame play-frame">
+      <div id="player"></div>
+      <div id="cover" class="cover">
+        <div id="intro" class="intro">
+          <p class="intro-kicker">動画振り返りクイズ</p>
+          <h2 id="intro-title"></h2>
+          <p id="intro-meta" class="intro-meta"></p>
+          <div class="row-buttons center">
+            <button type="button" id="btn-start" class="primary big">はじめる</button>
+            <button type="button" id="btn-resume" class="big" hidden></button>
+          </div>
+        </div>
+        <div id="result" class="intro" hidden>
+          <p class="intro-kicker">結果</p>
+          <h2 id="result-score"></h2>
+          <ol id="result-list" class="result-list"></ol>
+          <div class="row-buttons center">
+            <button type="button" id="btn-restart" class="primary big">最初からもう一度</button>
+          </div>
+        </div>
+        <div id="fatal" class="intro" hidden>
+          <h2>クイズを開けませんでした</h2>
+          <p id="fatal-message"></p>
+          <p><a href="index.html" class="button-link">エディタを開く</a></p>
+        </div>
+      </div>
+    </div>
+
+    <section class="stage" aria-live="polite">
+      <p id="q-label" class="q-label"></p>
+      <p id="q-text" class="q-text-big"></p>
+      <p id="countdown" class="countdown"></p>
+      <div id="answer" class="answer" hidden>
+        <p class="answer-label">正解</p>
+        <p id="answer-text" class="answer-text"></p>
+        <p id="explanation" class="explanation"></p>
+      </div>
+      <p id="notice" class="status"></p>
+      <div id="controls" class="controls"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/play.js"></script>
+</body>
+</html>

@@ -127,19 +127,20 @@ export class SegmentPlayer {
    * 動画を読み込み、実際に再生できるかを確認する。
    * 結果: { ok: true, title, duration } または { ok: false, code, message }
    */
-  load(videoId) {
+  load(videoId, startAt = 0) {
     this.stopAt = null;
     if (this.pendingCheck) this.pendingCheck.finish({ ok: false, code: 'cancel', message: '' });
     this.videoId = videoId;
 
     if (this.verified.has(videoId)) {
-      this.player.cueVideoById(videoId);
+      this.player.cueVideoById({ videoId, startSeconds: startAt });
       return Promise.resolve({ ok: true, ...this.verified.get(videoId) });
     }
 
     return new Promise((resolve) => {
       const check = {
         videoId,
+        startAt,
         done: false,
         finish: (result) => {
           if (check.done) return;
@@ -155,8 +156,13 @@ export class SegmentPlayer {
       }, 15000);
       // 音を出さずに一瞬再生して、埋め込み再生が許可されているかを確かめる
       this.player.mute();
-      this.player.loadVideoById(videoId, 0);
+      this.player.loadVideoById({ videoId, startSeconds: startAt });
     });
+  }
+
+  /** 動画が読み込み済みかつ再生確認済みか */
+  isReady(videoId) {
+    return this.videoId === videoId && this.verified.has(videoId) && !this.pendingCheck;
   }
 
   playSegment(start, end) {
@@ -194,7 +200,7 @@ export class SegmentPlayer {
     const check = this.pendingCheck;
     if (check && state === window.YT.PlayerState.PLAYING) {
       this.player.pauseVideo();
-      this.player.seekTo(0, true);
+      this.player.seekTo(check.startAt, true);
       this.player.unMute();
       const info = {
         title: this.player.getVideoData()?.title || '',

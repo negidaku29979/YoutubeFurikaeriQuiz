@@ -29,6 +29,11 @@ export function parseTime(text) {
   return t.split(':').reduce((acc, part) => acc * 60 + Number(part), 0);
 }
 
+/** 空のクイズ */
+export function createQuiz() {
+  return { title: '', author: '', questions: [createQuestion()] };
+}
+
 /** 空の問題 */
 export function createQuestion() {
   return {
@@ -46,7 +51,7 @@ export function createQuestion() {
 //
 // 先頭1バイト: 0 = 圧縮なし / 1 = deflate で圧縮
 // 本体:
-//   形式番号, タイトル, 動画数, 動画ID×動画数（各8バイト）, 問題数, 問題×問題数
+//   形式番号, タイトル, 作成者名, 動画数, 動画ID×動画数（各8バイト）, 問題数, 問題×問題数
 // 問題:
 //   問題の動画番号, 問題の開始秒, 問題の長さ(秒), 問題文, 考え時間の番号,
 //   正解の動画番号, 正解の開始秒, 正解の長さ(秒), 正解文, 解説
@@ -134,6 +139,7 @@ export function packQuiz(quiz) {
   const w = new Writer();
   w.uint(FORMAT_VERSION);
   w.text(quiz.title);
+  w.text(quiz.author);
   w.uint(ids.length);
   ids.forEach((id) => w.raw(videoIdToBytes(id)));
   w.uint(rows.length);
@@ -158,6 +164,7 @@ export function unpackQuiz(bytes) {
   const version = r.uint();
   if (version !== FORMAT_VERSION) throw new Error('対応していない形式のクイズです。');
   const title = r.text();
+  const author = r.text();
   const ids = Array.from({ length: r.uint() }, () => toBase64Url(r.raw(8)));
   const count = r.uint();
   const questions = [];
@@ -179,7 +186,7 @@ export function unpackQuiz(bytes) {
       explanation: r.text(),
     });
   }
-  return { title, questions };
+  return { title, author, questions };
 }
 
 function toBase64Url(bytes) {
@@ -225,4 +232,49 @@ export async function decodeQuiz(text) {
     return unpackQuiz(await pipe(body, new DecompressionStream('deflate-raw')));
   }
   throw new Error('対応していない形式のクイズです。');
+}
+
+// ---- 共有URL ----
+// # の直後の1文字で方式を区別する。
+//   d = URL にクイズのデータを埋め込む方式
+//   s = サーバーに保存したクイズ（将来用。現在は未対応）
+
+export const SHARE_INLINE = 'd';
+export const SHARE_SERVER = 's';
+
+/** 1問が共有できる状態かを確認し、問題点の一覧を返す */
+export function checkQuestion(q) {
+  const problems = [];
+  if (!q.problem.videoId) problems.push('問題の動画が未設定');
+  else if (q.problem.end <= q.problem.start) problems.push('問題の範囲が不正');
+  if (!q.answer.videoId) problems.push('正解の動画が未設定');
+  else if (q.answer.end <= q.answer.start) problems.push('正解の範囲が不正');
+  return problems;
+}
+
+/** クイズ → 共有URLの # 以降 */
+export async function makeShareCode(quiz) {
+  return SHARE_INLINE + (await encodeQuiz(quiz));
+}
+
+/** 文字列（URL全体・# 以降のどちらでも可）から共有コードを取り出す */
+export function extractShareCode(text) {
+  const t = String(text || '').trim();
+  const i = t.indexOf('#');
+  const code = i >= 0 ? t.slice(i + 1) : t;
+  return /^[ds][A-Za-z0-9_-]+$/.test(code) ? code : null;
+}
+
+/** 共有コード → クイズ */
+export async function readShareCode(code) {
+  if (code.startsWith(SHARE_INLINE)) return decodeQuiz(code.slice(1));
+  if (code.startsWith(SHARE_SERVER)) throw new Error('サーバー保存のクイズにはまだ対応していません。');
+  throw new Error('クイズのURLとして読み取れませんでした。');
+}
+
+/** 共有URLを組み立てる（play.html と同じフォルダを基準にする） */
+export function makeShareUrl(code, page = 'play.html') {
+  const base = new URL(page, window.location.href);
+  base.hash = '';
+  return `${base.href}#${code}`;
 }

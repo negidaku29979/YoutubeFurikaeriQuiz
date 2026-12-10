@@ -1,39 +1,65 @@
 import { SegmentPlayer, parseVideoId, parseStartParam } from './youtube.js';
-import { THINK_TIMES, formatTime, parseTime, createQuestion, encodeQuiz } from './quizdata.js';
+import {
+  THINK_TIMES,
+  formatTime,
+  parseTime,
+  createQuiz,
+  createQuestion,
+  checkQuestion,
+  makeShareCode,
+  makeShareUrl,
+  extractShareCode,
+  readShareCode,
+} from './quizdata.js';
+import { loadDraft, saveDraft } from './storage.js';
 
-const STORAGE_KEY = 'furikaeri-quiz:editor-draft:v1';
+const DISCORD_LIMIT = 2000;
 const $ = (sel) => document.querySelector(sel);
 
 // ---- 状態 ----
 const state = {
+  quiz: loadDraft(),
+  index: 0,
   tab: 'problem', // 'problem' | 'answer'
-  question: loadDraft(),
   durations: {}, // videoId -> 秒数
-  titles: {}, // videoId -> タイトル
+  pendingImport: null,
 };
 
 let player = null;
 let playerReady = null;
 
-function loadDraft() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && saved.problem && saved.answer) return { ...createQuestion(), ...saved };
-  } catch {
-    /* 保存データが無い・読めない場合は新規 */
-  }
-  return createQuestion();
+const current = () => state.quiz.questions[state.index];
+const seg = () => current()[state.tab];
+
+function save() {
+  saveDraft(state.quiz);
+  clearShare();
 }
 
-function saveDraft() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.question));
-  } catch {
-    /* 保存できない環境では何もしない */
-  }
+// ---- 共通の小物 ----
+function setStatus(el, text, kind = '') {
+  el.textContent = text;
+  el.dataset.kind = kind;
 }
 
-const seg = () => state.question[state.tab];
+/** 消去など取り消せない操作は、2回押したときだけ実行する */
+function confirmClick(button, action) {
+  if (button.dataset.armed) {
+    clearTimeout(Number(button.dataset.armed));
+    delete button.dataset.armed;
+    button.textContent = button.dataset.label;
+    action();
+    return;
+  }
+  button.dataset.label = button.textContent;
+  button.textContent = 'もう一度押すと実行します';
+  button.dataset.armed = String(
+    setTimeout(() => {
+      delete button.dataset.armed;
+      button.textContent = button.dataset.label;
+    }, 4000),
+  );
+}
 
 // ---- プレーヤー ----
 function ensurePlayer() {
@@ -58,51 +84,78 @@ function setToggleLabel(playing) {
   $('#btn-toggle').dataset.playing = playing ? '1' : '';
 }
 
-function setStatus(text, kind = '') {
-  const el = $('#video-status');
-  el.textContent = text;
-  el.dataset.kind = kind;
-}
-
 async function loadVideo(videoId, { startHint = null } = {}) {
-  setStatus('動画を読み込み、埋め込み再生できるか確認しています…', 'busy');
+  const status = $('#video-status');
+  const target = seg();
+  setStatus(status, '動画を読み込み、埋め込み再生できるか確認しています…', 'busy');
   $('#range').hidden = true;
   try {
     await ensurePlayer();
   } catch (err) {
-    setStatus(err.message, 'error');
-    return false;
+    setStatus(status, err.message, 'error');
+    return;
   }
-  const result = await player.load(videoId);
-  if (result.code === 'cancel') return false;
+  const result = await player.load(videoId, startHint ?? (target.videoId === videoId ? target.start : 0));
+  if (result.code === 'cancel' || target !== seg()) return; // 途中で別の問題・タブに切り替えた
   if (!result.ok) {
-    setStatus(result.message, 'error');
-    if (seg().videoId === videoId) {
-      seg().videoId = '';
-      saveDraft();
+    setStatus(status, result.message, 'error');
+    if (target.videoId === videoId) {
+      target.videoId = '';
+      save();
+      renderList();
     }
-    return false;
+    return;
   }
   state.durations[videoId] = result.duration;
-  state.titles[videoId] = result.title;
   $('#now-duration').textContent = result.duration ? `/ ${formatTime(result.duration)}` : '';
-  setStatus(`使用できます：${result.title || videoId}`, 'ok');
+  setStatus(status, `使用できます：${result.title || videoId}`, 'ok');
 
-  const s = seg();
-  if (s.videoId !== videoId) {
-    s.videoId = videoId;
+  if (target.videoId !== videoId) {
     const base = startHint ?? 0;
-    s.start = base;
-    s.end = Math.min(base + 10, result.duration || base + 10);
+    target.videoId = videoId;
+    target.start = base;
+    target.end = Math.min(base + 10, result.duration || base + 10);
+    save();
+    renderList();
+  } else if (startHint != null) {
+    player.seek(startHint);
   }
-  if (startHint != null) player.seek(startHint);
-  else player.seek(s.start);
-  saveDraft();
   renderRange();
-  return true;
 }
 
 // ---- 描画 ----
+function renderList() {
+  const list = $('#q-list');
+  list.replaceChildren(
+    ...state.quiz.questions.map((q, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q-item';
+      b.setAttribute('aria-current', String(i === state.index));
+      const num = document.createElement('span');
+      num.className = 'q-num';
+      num.textContent = `Q${i + 1}`;
+      const text = document.createElement('span');
+      text.className = 'q-text';
+      text.textContent = q.problemText.trim() || '（問題文なし）';
+      const mark = document.createElement('span');
+      const issues = checkQuestion(q);
+      mark.className = issues.length ? 'q-mark warn' : 'q-mark ok';
+      mark.textContent = issues.length ? '未完成' : '完成';
+      mark.title = issues.join('、');
+      b.append(num, text, mark);
+      b.addEventListener('click', () => selectQuestion(i));
+      li.append(b);
+      return li;
+    }),
+  );
+  $('#q-count').textContent = `（全${state.quiz.questions.length}問）`;
+  $('#q-heading').textContent = `第${state.index + 1}問`;
+  $('#btn-up').disabled = state.index === 0;
+  $('#btn-down').disabled = state.index === state.quiz.questions.length - 1;
+}
+
 function renderTabs() {
   document.querySelectorAll('.tab').forEach((b) => {
     b.setAttribute('aria-selected', String(b.dataset.tab === state.tab));
@@ -112,10 +165,8 @@ function renderTabs() {
   });
   const s = seg();
   $('#url').value = s.videoId ? `https://www.youtube.com/watch?v=${s.videoId}` : '';
-  if (!s.videoId) {
-    setStatus('');
-    $('#range').hidden = true;
-  }
+  setStatus($('#video-status'), '');
+  $('#range').hidden = true;
 }
 
 function renderRange() {
@@ -129,28 +180,22 @@ function renderRange() {
   $('#end').value = formatTime(s.end);
   const len = s.end - s.start;
   const info = $('#range-info');
-  if (len <= 0) {
-    info.textContent = '終了位置を開始位置より後にしてください。';
-    info.dataset.kind = 'error';
-  } else {
-    info.textContent = `範囲の長さ：${len}秒`;
-    info.dataset.kind = '';
-  }
+  if (len <= 0) setStatus(info, '終了位置を開始位置より後にしてください。', 'error');
+  else setStatus(info, `範囲の長さ：${len}秒`);
   $('#btn-play-range').disabled = len <= 0;
 }
 
 function renderThinkTimes() {
-  const box = $('#think-times');
-  box.replaceChildren(
+  $('#think-times').replaceChildren(
     ...THINK_TIMES.map((t, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = t.label;
       b.className = 'choice';
-      b.setAttribute('aria-pressed', String(state.question.thinkTime === i));
+      b.setAttribute('aria-pressed', String(current().thinkTime === i));
       b.addEventListener('click', () => {
-        state.question.thinkTime = i;
-        saveDraft();
+        current().thinkTime = i;
+        save();
         renderThinkTimes();
       });
       return b;
@@ -159,45 +204,110 @@ function renderThinkTimes() {
 }
 
 function renderTexts() {
-  $('#problem-text').value = state.question.problemText;
-  $('#answer-text').value = state.question.answerText;
-  $('#explanation').value = state.question.explanation;
+  $('#quiz-title').value = state.quiz.title;
+  $('#quiz-author').value = state.quiz.author;
+  $('#problem-text').value = current().problemText;
+  $('#answer-text').value = current().answerText;
+  $('#explanation').value = current().explanation;
 }
 
-// ---- 操作 ----
+function renderQuestion() {
+  renderList();
+  renderTabs();
+  renderThinkTimes();
+  renderTexts();
+  if (seg().videoId) loadVideo(seg().videoId);
+}
+
+function clearShare() {
+  $('#share-box').hidden = true;
+  setStatus($('#share-status'), '');
+}
+
+// ---- 問題の選択・追加・並べ替え ----
+function selectQuestion(i) {
+  state.index = Math.max(0, Math.min(i, state.quiz.questions.length - 1));
+  state.tab = 'problem';
+  player?.pause();
+  renderQuestion();
+}
+
+$('#btn-add').addEventListener('click', () => {
+  const q = createQuestion();
+  q.thinkTime = current().thinkTime;
+  state.quiz.questions.splice(state.index + 1, 0, q);
+  save();
+  selectQuestion(state.index + 1);
+});
+
+$('#btn-dup').addEventListener('click', () => {
+  const copy = structuredClone(current());
+  state.quiz.questions.splice(state.index + 1, 0, copy);
+  save();
+  selectQuestion(state.index + 1);
+});
+
+$('#btn-del').addEventListener('click', (e) => {
+  confirmClick(e.currentTarget, () => {
+    if (state.quiz.questions.length === 1) {
+      state.quiz.questions = [createQuestion()];
+    } else {
+      state.quiz.questions.splice(state.index, 1);
+    }
+    save();
+    selectQuestion(Math.min(state.index, state.quiz.questions.length - 1));
+  });
+});
+
+function move(delta) {
+  const qs = state.quiz.questions;
+  const j = state.index + delta;
+  if (j < 0 || j >= qs.length) return;
+  [qs[state.index], qs[j]] = [qs[j], qs[state.index]];
+  state.index = j;
+  save();
+  renderList();
+  $('#q-heading').textContent = `第${state.index + 1}問`;
+}
+$('#btn-up').addEventListener('click', () => move(-1));
+$('#btn-down').addEventListener('click', () => move(1));
+
+$('#btn-new').addEventListener('click', (e) => {
+  confirmClick(e.currentTarget, () => {
+    state.quiz = createQuiz();
+    save();
+    selectQuestion(0);
+  });
+});
+
+// ---- 範囲の編集 ----
 function clampToVideo(sec) {
   const d = state.durations[seg().videoId];
   const v = Math.max(0, Math.round(sec));
   return d ? Math.min(v, d) : v;
 }
 
-async function switchTab(tab) {
-  if (tab === state.tab) return;
-  state.tab = tab;
-  // 正解の範囲が未設定なら、問題と同じ動画・問題の終了位置から始める
-  if (tab === 'answer' && !state.question.answer.videoId && state.question.problem.videoId) {
-    const p = state.question.problem;
-    state.question.answer = { videoId: p.videoId, start: p.end, end: p.end + 10 };
-    saveDraft();
-  }
-  renderTabs();
-  const s = seg();
-  if (s.videoId) {
-    const ok = await loadVideo(s.videoId);
-    if (ok) renderRange();
-  }
-}
-
 $('.tabs').addEventListener('click', (e) => {
   const b = e.target.closest('.tab');
-  if (b) switchTab(b.dataset.tab);
+  if (!b || b.dataset.tab === state.tab) return;
+  state.tab = b.dataset.tab;
+  // 正解の範囲が未設定なら、問題と同じ動画・問題が終わった位置から始める
+  const q = current();
+  if (state.tab === 'answer' && !q.answer.videoId && q.problem.videoId) {
+    q.answer = { videoId: q.problem.videoId, start: q.problem.end, end: q.problem.end + 10 };
+    save();
+    renderList();
+  }
+  player?.pause();
+  renderTabs();
+  if (seg().videoId) loadVideo(seg().videoId);
 });
 
 $('#btn-load').addEventListener('click', () => {
   const raw = $('#url').value;
   const id = parseVideoId(raw);
   if (!id) {
-    setStatus('YouTube の動画URLとして読み取れませんでした。URLを確認してください。', 'error');
+    setStatus($('#video-status'), 'YouTube の動画URLとして読み取れませんでした。URLを確認してください。', 'error');
     return;
   }
   loadVideo(id, { startHint: parseStartParam(raw) });
@@ -226,8 +336,9 @@ $('#range').addEventListener('click', (e) => {
   } else {
     return;
   }
-  saveDraft();
+  save();
   renderRange();
+  renderList();
 });
 
 ['start', 'end'].forEach((key) => {
@@ -239,8 +350,9 @@ $('#range').addEventListener('click', (e) => {
       return;
     }
     seg()[key] = clampToVideo(v);
-    saveDraft();
+    save();
     renderRange();
+    renderList();
   });
 });
 
@@ -255,38 +367,155 @@ $('.transport').addEventListener('click', (e) => {
   }
 });
 
+// ---- 文章の入力 ----
+$('#quiz-title').addEventListener('input', (e) => {
+  state.quiz.title = e.target.value;
+  save();
+});
+$('#quiz-author').addEventListener('input', (e) => {
+  state.quiz.author = e.target.value;
+  save();
+});
 [
   ['#problem-text', 'problemText'],
   ['#answer-text', 'answerText'],
   ['#explanation', 'explanation'],
 ].forEach(([sel, key]) => {
   $(sel).addEventListener('input', (e) => {
-    state.question[key] = e.target.value;
-    saveDraft();
+    current()[key] = e.target.value;
+    save();
+    if (key === 'problemText') renderList();
   });
 });
 
-$('#btn-share').addEventListener('click', async () => {
-  const info = $('#share-info');
-  const q = state.question;
-  if (!q.problem.videoId || !q.answer.videoId) {
-    info.textContent = '問題と正解の両方の範囲を設定してください。';
-    info.dataset.kind = 'error';
-    return;
+// ---- 共有URL ----
+/** 共有できる状態かを確認し、できればURLを返す */
+async function buildShareUrl() {
+  const status = $('#share-status');
+  const bad = state.quiz.questions
+    .map((q, i) => ({ i, issues: checkQuestion(q) }))
+    .filter((x) => x.issues.length);
+  if (bad.length) {
+    setStatus(
+      status,
+      `未完成の問題があります：${bad.map((x) => `Q${x.i + 1}（${x.issues.join('、')}）`).join(' / ')}`,
+      'error',
+    );
+    return null;
   }
   try {
-    const code = await encodeQuiz({ title: '試作クイズ', questions: [q] });
-    const url = `${location.origin}${location.pathname}#${code}`;
-    info.textContent = `共有URLの長さ：${url.length}文字（この1問分）。問題が増えるほど圧縮が効くため、1問あたりの文字数は少しずつ減っていきます。`;
-    info.dataset.kind = 'ok';
+    return makeShareUrl(await makeShareCode(state.quiz));
   } catch (err) {
-    info.textContent = `作成できませんでした：${err.message}`;
-    info.dataset.kind = 'error';
+    setStatus(status, `URLを作成できませんでした：${err.message}`, 'error');
+    return null;
+  }
+}
+
+$('#btn-share').addEventListener('click', async () => {
+  const url = await buildShareUrl();
+  if (!url) return;
+  $('#share-url').value = url;
+  $('#link-open').href = url;
+  $('#share-box').hidden = false;
+  const n = state.quiz.questions.length;
+  if (url.length > DISCORD_LIMIT) {
+    setStatus(
+      $('#share-status'),
+      `URLの長さ：${url.length}文字（全${n}問）。Discord の上限（${DISCORD_LIMIT}文字）を超えています。Discord で送る場合は「ファイルに書き出す」を使ってください。`,
+      'busy',
+    );
+  } else {
+    setStatus($('#share-status'), `URLの長さ：${url.length}文字（全${n}問）`, 'ok');
   }
 });
 
+$('#btn-try').addEventListener('click', async () => {
+  const url = await buildShareUrl();
+  if (url) window.open(url, '_blank', 'noopener');
+});
+
+$('#btn-copy').addEventListener('click', async () => {
+  const text = $('#share-url').value;
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus($('#share-status'), 'URLをコピーしました。', 'ok');
+  } catch {
+    $('#share-url').select();
+    setStatus($('#share-status'), 'コピーできませんでした。表示されているURLを選択してコピーしてください。', 'error');
+  }
+});
+
+// ---- ファイル ----
+function fileName() {
+  const base = (state.quiz.title || '振り返りクイズ').replace(/[\\/:*?"<>|#&'%]/g, '').trim().slice(0, 60);
+  return `${base || '振り返りクイズ'}.txt`;
+}
+
+$('#btn-export').addEventListener('click', async () => {
+  const url = await buildShareUrl();
+  if (!url) return;
+  const blob = new Blob([`${url}\n`], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName();
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setStatus($('#share-status'), `「${a.download}」を書き出しました。このファイルを相手に送り、「ファイル・URLから読み込む」で開いてもらえます。`, 'ok');
+});
+
+$('#btn-import').addEventListener('click', () => {
+  $('#import-box').hidden = !$('#import-box').hidden;
+});
+$('#btn-import-file').addEventListener('click', () => $('#file-input').click());
+
+$('#file-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) await offerImport(await file.text());
+});
+
+$('#btn-import-text').addEventListener('click', () => offerImport($('#import-text').value));
+
+/** 共有URL・ファイルの中身を読み、置き換えるかを確認する */
+async function offerImport(text) {
+  const status = $('#share-status');
+  const code = extractShareCode(text);
+  if (!code) {
+    setStatus(status, 'クイズのURLとして読み取れませんでした。', 'error');
+    return;
+  }
+  try {
+    state.pendingImport = await readShareCode(code);
+  } catch (err) {
+    setStatus(status, err.message, 'error');
+    return;
+  }
+  $('#import-title').textContent = state.pendingImport.title || '（タイトルなし）';
+  $('#import-banner').hidden = false;
+  $('#import-banner').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('#btn-import-yes').addEventListener('click', () => {
+  if (!state.pendingImport) return;
+  state.quiz = state.pendingImport;
+  state.pendingImport = null;
+  $('#import-banner').hidden = true;
+  $('#import-box').hidden = true;
+  $('#import-text').value = '';
+  history.replaceState(null, '', location.pathname);
+  save();
+  selectQuestion(0);
+});
+
+$('#btn-import-no').addEventListener('click', () => {
+  state.pendingImport = null;
+  $('#import-banner').hidden = true;
+  history.replaceState(null, '', location.pathname);
+});
+
 // ---- 初期表示 ----
-renderTabs();
-renderThinkTimes();
-renderTexts();
-if (seg().videoId) loadVideo(seg().videoId);
+renderQuestion();
+// プレイ画面の「このクイズを編集する」から来た場合
+if (location.hash.length > 1) offerImport(location.hash);

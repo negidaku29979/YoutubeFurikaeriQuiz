@@ -4,43 +4,80 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>動画振り返りクイズ エディタ（試作）</title>
+  <title>動画振り返りクイズ エディタ</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="top">
-    <h1>動画振り返りクイズ <span class="tag">エディタ試作</span></h1>
-    <p class="lead">YouTube の動画を読み込み、問題と正解の再生範囲を指定します。この試作では1問分を作成し、共有URLの長さを確認できます。</p>
+    <h1>動画振り返りクイズ <span class="tag">エディタ</span></h1>
+    <p class="lead">YouTube の動画・配信アーカイブの再生範囲を指定してクイズを作り、URLで共有します。入力内容はこのブラウザに自動保存されます。</p>
   </header>
 
+  <div id="import-banner" class="banner" hidden>
+    <p>共有URLのクイズ「<span id="import-title"></span>」を開きました。いま編集中のクイズと置き換えますか？</p>
+    <div class="row-buttons">
+      <button type="button" id="btn-import-yes" class="primary">置き換えて編集する</button>
+      <button type="button" id="btn-import-no">置き換えない</button>
+    </div>
+  </div>
+
   <main class="layout">
-    <section class="panel player-panel" aria-label="動画プレーヤー">
-      <div class="player-frame">
-        <div id="player"><p class="placeholder">右側で動画のURLを読み込むと、ここに表示されます。</p></div>
-      </div>
-      <div class="now">
-        <span class="now-label">現在位置</span>
-        <span id="now-time" class="now-time">0:00</span>
-        <span id="now-duration" class="now-duration"></span>
-      </div>
-      <div class="transport">
-        <button type="button" data-seek="-10">-10秒</button>
-        <button type="button" data-seek="-5">-5秒</button>
-        <button type="button" data-seek="-1">-1秒</button>
-        <button type="button" id="btn-toggle" class="primary">再生</button>
-        <button type="button" data-seek="1">+1秒</button>
-        <button type="button" data-seek="5">+5秒</button>
-        <button type="button" data-seek="10">+10秒</button>
-      </div>
-    </section>
+    <div class="col">
+      <section class="panel player-panel" aria-label="動画プレーヤー">
+        <div class="player-frame">
+          <div id="player"><p class="placeholder">問題を選び、動画のURLを読み込むと、ここに表示されます。</p></div>
+        </div>
+        <div class="now">
+          <span class="now-label">現在位置</span>
+          <span id="now-time" class="now-time">0:00</span>
+          <span id="now-duration" class="now-duration"></span>
+        </div>
+        <div class="transport">
+          <button type="button" data-seek="-10">-10秒</button>
+          <button type="button" data-seek="-5">-5秒</button>
+          <button type="button" data-seek="-1">-1秒</button>
+          <button type="button" id="btn-toggle" class="primary">再生</button>
+          <button type="button" data-seek="1">+1秒</button>
+          <button type="button" data-seek="5">+5秒</button>
+          <button type="button" data-seek="10">+10秒</button>
+        </div>
+      </section>
 
-    <section class="panel editor-panel" aria-label="問題の編集">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" class="tab" data-tab="problem" aria-selected="true">問題の範囲</button>
-        <button type="button" role="tab" class="tab" data-tab="answer" aria-selected="false">正解の範囲</button>
-      </div>
+      <section class="panel" aria-label="問題一覧">
+        <div class="panel-head">
+          <h2>問題一覧 <span id="q-count" class="count"></span></h2>
+          <button type="button" id="btn-add" class="primary">＋ 問題を追加</button>
+        </div>
+        <ol id="q-list" class="q-list"></ol>
+        <div class="row-buttons">
+          <button type="button" id="btn-up">↑ 上へ</button>
+          <button type="button" id="btn-down">↓ 下へ</button>
+          <button type="button" id="btn-dup">複製</button>
+          <button type="button" id="btn-del" class="danger">削除</button>
+        </div>
+      </section>
+    </div>
 
-      <div class="segment">
+    <div class="col">
+      <section class="panel" aria-label="クイズの情報">
+        <h2>クイズの情報</h2>
+        <label class="field">
+          <span class="field-label">タイトル</span>
+          <input id="quiz-title" type="text" placeholder="例：2026年下半期 配信振り返りクイズ">
+        </label>
+        <label class="field">
+          <span class="field-label">作成者名（任意）</span>
+          <input id="quiz-author" type="text" placeholder="例：ねぎ">
+        </label>
+      </section>
+
+      <section class="panel editor-panel" aria-label="問題の編集">
+        <h2 id="q-heading">第1問</h2>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" class="tab" data-tab="problem" aria-selected="true">問題の範囲</button>
+          <button type="button" role="tab" class="tab" data-tab="answer" aria-selected="false">正解の範囲</button>
+        </div>
+
         <label class="field">
           <span class="field-label">YouTube の URL</span>
           <div class="row">
@@ -72,9 +109,7 @@
             <button type="button" id="btn-play-range" class="primary">この範囲を再生</button>
           </div>
         </div>
-      </div>
 
-      <div class="texts">
         <label class="field" data-for="problem">
           <span class="field-label">問題文</span>
           <textarea id="problem-text" rows="2" placeholder="例：この後、配信者が叫んだ言葉は？"></textarea>
@@ -91,13 +126,46 @@
           <span class="field-label">解説</span>
           <textarea id="explanation" rows="3" placeholder="例：ボス戦で3回連続で負けた直後の一言。"></textarea>
         </label>
-      </div>
+      </section>
 
-      <div class="share">
-        <button type="button" id="btn-share">共有URLを作成して長さを確認</button>
-        <p id="share-info" class="status"></p>
-      </div>
-    </section>
+      <section class="panel" aria-label="共有">
+        <h2>試遊・共有</h2>
+        <div class="row-buttons">
+          <button type="button" id="btn-share" class="primary">共有URLを作成</button>
+          <button type="button" id="btn-try">試遊する</button>
+        </div>
+        <p id="share-status" class="status" role="status"></p>
+        <div id="share-box" class="share-box" hidden>
+          <textarea id="share-url" rows="3" readonly aria-label="共有URL"></textarea>
+          <div class="row-buttons">
+            <button type="button" id="btn-copy" class="accent">URLをコピー</button>
+            <a id="link-open" class="button-link" target="_blank" rel="noopener">プレイ画面を開く</a>
+          </div>
+        </div>
+
+        <h3>ファイル</h3>
+        <div class="row-buttons">
+          <button type="button" id="btn-export">ファイルに書き出す</button>
+          <button type="button" id="btn-import">ファイル・URLから読み込む</button>
+          <input id="file-input" type="file" accept=".txt,text/plain" hidden>
+        </div>
+        <div id="import-box" class="import-box" hidden>
+          <label class="field">
+            <span class="field-label">共有URLを貼り付けるか、ファイルを選んでください</span>
+            <textarea id="import-text" rows="2" placeholder="https://.../play.html#d..."></textarea>
+          </label>
+          <div class="row-buttons">
+            <button type="button" id="btn-import-text" class="primary">貼り付けたURLを読み込む</button>
+            <button type="button" id="btn-import-file">ファイルを選ぶ</button>
+          </div>
+        </div>
+
+        <h3>新しいクイズ</h3>
+        <div class="row-buttons">
+          <button type="button" id="btn-new" class="danger">いまのクイズを消して新しく作る</button>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script type="module" src="js/editor.js"></script>
