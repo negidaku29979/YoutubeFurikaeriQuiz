@@ -89,6 +89,7 @@ export class SegmentPlayer {
     this.controls = controls; // false にするとシークバーなどを表示しない（YouTube 公式の controls=0）
     this.onError = onError || (() => {});
     this.waitingPlay = false; // 再生開始（広告の後を含む）を待っている間は停止判定をしない
+    this.ccOffPending = false; // 新しい動画を読み込んだあと、字幕の自動表示を1回だけ止める
     this.onTime = onTime || (() => {});
     this.onSegmentEnd = onSegmentEnd || (() => {});
     this.onStateChange = onStateChange || (() => {});
@@ -118,6 +119,7 @@ export class SegmentPlayer {
         },
         events: {
           onReady: () => resolve(),
+          onApiChange: () => this.#handleApiChange(),
           onStateChange: (e) => this.#handleState(e.data),
           onError: (e) => this.#handleError(e.data),
         },
@@ -138,6 +140,7 @@ export class SegmentPlayer {
     this.videoId = videoId;
 
     if (this.verified.has(videoId)) {
+      this.ccOffPending = true;
       this.player.cueVideoById({ videoId, startSeconds: startAt });
       return Promise.resolve({ ok: true, ...this.verified.get(videoId) });
     }
@@ -170,6 +173,7 @@ export class SegmentPlayer {
       }, 8000);
       // 音を出さずに一瞬再生して、埋め込み再生が許可されているかを確かめる
       this.player.mute();
+      this.ccOffPending = true;
       this.player.loadVideoById({ videoId, startSeconds: startAt });
     });
   }
@@ -195,6 +199,7 @@ export class SegmentPlayer {
       this.player.playVideo();
     } else {
       this.videoId = videoId;
+      this.ccOffPending = true;
       this.player.loadVideoById({ videoId, startSeconds: start });
     }
   }
@@ -251,6 +256,24 @@ export class SegmentPlayer {
       check.finish({ ok: true, ...info });
     }
     this.onStateChange(state);
+  }
+
+  /**
+   * 字幕の自動表示を止める。
+   * 視聴者の YouTube の設定で字幕がオンになっていると、埋め込みでも自動で表示されるため、
+   * 動画を読み込むたびに最初の1回だけ字幕を消す。その後に利用者が C キーなどで字幕をオンにした場合は、そのままにする。
+   * ※ setOption('captions', 'track', {}) は YouTube の公式資料に載っていない使い方。効かなくなってもクイズの進行には影響しない。
+   */
+  #handleApiChange() {
+    if (!this.ccOffPending) return;
+    try {
+      if (this.player.getOptions().includes('captions')) {
+        this.player.setOption('captions', 'track', {});
+        this.ccOffPending = false;
+      }
+    } catch {
+      /* 字幕を操作できない場合は何もしない */
+    }
   }
 
   #handleError(code) {
