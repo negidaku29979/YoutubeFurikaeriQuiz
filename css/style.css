@@ -292,6 +292,15 @@ button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
   line-height: 1.6; color: #e4e8ee; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .acard-expl:empty { display: none; }
+/* 正解のテロップアニメーション: 拡大しながら弾むように現れる */
+@keyframes telop-pop {
+  0% { transform: scale(.3); opacity: 0; }
+  55% { transform: scale(1.12); opacity: 1; }
+  75% { transform: scale(.95); }
+  100% { transform: scale(1); }
+}
+.acard-answer.pop { animation: telop-pop .6s cubic-bezier(.2, .8, .3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) { .acard-answer.pop { animation: none; } }
 .acard-credit { margin: 1cqw 0 0; font-size: max(12px, 1.5cqw); color: #c8ced8; text-align: right; }
 
 /* ---- 縦長の画面（スマートフォンの縦持ちなど） ---- */

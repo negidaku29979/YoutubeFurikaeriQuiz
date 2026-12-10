@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210u';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210u';
-import { SoundBoard } from './sound.js?v=20261210u';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210u';
+import { SegmentPlayer } from './youtube.js?v=20261210v';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210v';
+import { SoundBoard } from './sound.js?v=20261210v';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210v';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -281,6 +281,7 @@ function fitText(el, maxPx, minPx) {
 /** 正解画面（プレーヤーと入れ替え） */
 function renderAnswerCard() {
   const show = state.phase === 'review' && !state.playing;
+  const appearing = show && $('#acard').hidden; // 正解画面が出る瞬間だけアニメーションさせる
   $('#acard').hidden = !show;
   $('#player').classList.toggle('is-hidden', show);
   if (!show) return;
@@ -294,6 +295,11 @@ function renderAnswerCard() {
   const w = $('#acard').clientWidth;
   const answer = $('#acard-answer');
   fitText(answer, Math.round(w * 0.06), 8);
+  if (appearing) {
+    answer.classList.remove('pop');
+    void answer.offsetWidth; // アニメーションを最初から再生し直すため
+    answer.classList.add('pop');
+  }
 }
 
 /** 出題ウィンドウ（動画の下） */

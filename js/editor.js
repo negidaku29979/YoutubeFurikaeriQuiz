@@ -1,4 +1,4 @@
-import { SegmentPlayer, parseVideoId, parseStartParam } from './youtube.js?v=20261210u';
+import { SegmentPlayer, parseVideoId, parseStartParam } from './youtube.js?v=20261210v';
 import {
   THINK_TIMES,
   formatTime,
@@ -10,8 +10,8 @@ import {
   makeShareUrl,
   extractShareCode,
   readShareCode,
-} from './quizdata.js?v=20261210u';
-import { loadDraft, saveDraft } from './storage.js?v=20261210u';
+} from './quizdata.js?v=20261210v';
+import { loadDraft, saveDraft } from './storage.js?v=20261210v';
 
 const DISCORD_LIMIT = 2000;
 const $ = (sel) => document.querySelector(sel);
