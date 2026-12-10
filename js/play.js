@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210p';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210p';
-import { SoundBoard } from './sound.js?v=20261210p';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210p';
+import { SegmentPlayer } from './youtube.js?v=20261210q';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210q';
+import { SoundBoard } from './sound.js?v=20261210q';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210q';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -23,6 +23,7 @@ const state = {
   remaining: null, // 考え時間の残り秒数（無制限は null）
   playing: null, // いま再生中の範囲: 'problem' | 'answer' | null
   notice: '',
+  untilQuestion: null, // 出題までの残り秒数（問題映像が5秒以上のときだけ。音は鳴らさない）
   settings: loadSettings(),
 };
 
@@ -74,6 +75,7 @@ async function init() {
 
   player = new SegmentPlayer($('#player'), {
     onSegmentEnd: handleSegmentEnd,
+    onTime: handleTime,
     onError: handleError,
     controls: false,
   });
@@ -114,7 +116,23 @@ function begin(index) {
   goTo(index);
 }
 
+const PRE_COUNT_MIN = 5; // この秒数以上の問題映像では、出題までの残り秒数を表示する
+
+/** 問題映像の再生中に、出題までの残り秒数を更新する（広告中は数えない） */
+function handleTime(t) {
+  let next = null;
+  const r = state.quiz && state.phase === 'problem' && state.playing === 'problem' ? q().problem : null;
+  if (r && r.end - r.start >= PRE_COUNT_MIN && !player.waitingPlay) {
+    next = Math.max(0, Math.ceil(r.end - t));
+  }
+  if (next !== state.untilQuestion) {
+    state.untilQuestion = next;
+    renderWindow();
+  }
+}
+
 function goTo(index) {
+  state.untilQuestion = null;
   stopCountdown();
   player.pause();
   state.index = index;
@@ -133,6 +151,7 @@ function playRange(which) {
 }
 
 function handleSegmentEnd() {
+  state.untilQuestion = null;
   const ended = state.playing;
   state.playing = null;
   if (state.phase === 'problem' && ended === 'problem') {
@@ -299,7 +318,7 @@ function renderWindow() {
 
   switch (state.phase) {
     case 'problem':
-      badge = '問題映像';
+      badge = state.untilQuestion != null ? '出題まで' : '問題映像';
       text = '再生中…';
       waiting = true;
       break;
@@ -345,7 +364,10 @@ function renderWindow() {
 
   const count = $('#qwin-count');
   count.dataset.kind = '';
-  if (state.phase === 'thinking' && state.remaining != null) {
+  if (state.phase === 'problem' && state.untilQuestion != null) {
+    count.textContent = String(state.untilQuestion);
+    count.dataset.kind = 'pre';
+  } else if (state.phase === 'thinking' && state.remaining != null) {
     if (state.remaining > 0) {
       count.textContent = String(state.remaining);
       if (state.remaining <= 3) count.dataset.kind = 'soon';

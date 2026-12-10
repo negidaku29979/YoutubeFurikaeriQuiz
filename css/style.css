@@ -222,6 +222,8 @@ button.danger { border-color: var(--error); color: var(--error); }
 .qwin-count { margin: 0; flex: none; width: clamp(80px, 9vw, 120px); text-align: center; font-size: clamp(36px, 4.4vw, 56px); line-height: 1; font-variant-numeric: tabular-nums; }
 .qwin-count:empty { visibility: hidden; }
 .qwin-count[data-kind="soon"] { color: var(--busy); }
+/* 出題までの残り秒数（問題映像の再生中） */
+.qwin-count[data-kind="pre"] { color: #9fd3ff; }
 .qwin-count[data-kind="over"] { color: var(--error); font-size: clamp(20px, 2.2vw, 28px); }
 
 /* 開始・結果画面 */
