@@ -207,7 +207,13 @@ button.danger { border-color: var(--error); color: var(--error); }
   text-shadow: 0 0.06em 0.12em rgba(0, 0, 0, .6);
   letter-spacing: 0.02em;
 }
-.qwin-text { margin: 0; max-height: 100%; overflow: hidden; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* テキストエリアは出題ウィンドウ内いっぱいの固定の大きさにする。
+   文章の長さで伸び縮みせず、スクロールもさせない。長い文章は文字を小さくして収める */
+.qwin-text {
+  margin: 0; flex: 1 1 0; min-height: 0; overflow: hidden;
+  display: flex; align-items: safe center;
+  line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .qwin[data-kind="answer"] .qwin-text:not([data-waiting="1"]) { color: #fff35c; }
 .qwin-text[data-waiting="1"] { color: #e4e8ee; }
 .qwin-sub { margin: 8px 0 0; font-size: clamp(15px, 1.6vw, 19px); line-height: 1.55; color: #e4e8ee; white-space: pre-wrap; }
