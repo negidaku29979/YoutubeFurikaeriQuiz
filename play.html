@@ -5,22 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>動画振り返りクイズ</title>
-  <link rel="stylesheet" href="css/style.css?v=20261210d">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=20261210e">
 </head>
 <body class="play-body">
   <main class="play">
     <div class="player-frame play-frame">
       <div id="player"></div>
-
-      <!-- 問題・正解・エラーを動画の上に重ねる -->
-      <div id="overlay" class="overlay" hidden>
-        <div class="overlay-panel">
-          <p id="ov-label" class="ov-label"></p>
-          <p id="ov-text" class="ov-text"></p>
-          <p id="ov-sub" class="ov-sub"></p>
-          <p id="ov-count" class="ov-count"></p>
-        </div>
-      </div>
 
       <!-- 開始・結果・読み込み失敗の画面 -->
       <div id="cover" class="cover">
@@ -49,6 +42,21 @@
       </div>
     </div>
 
+    <!-- 出題ウィンドウ（動画には重ねず、下に表示する） -->
+    <section id="qwin" class="qwin" aria-live="polite">
+      <div class="qwin-head">
+        <span id="qwin-label" class="qwin-label"></span>
+        <span id="qwin-state" class="qwin-state"></span>
+      </div>
+      <div class="qwin-body">
+        <div class="qwin-main">
+          <p id="qwin-text" class="qwin-text telop"></p>
+          <p id="qwin-sub" class="qwin-sub"></p>
+        </div>
+        <p id="qwin-count" class="qwin-count telop"></p>
+      </div>
+    </section>
+
     <!-- 操作（動画の下に常に表示） -->
     <div class="control-bar">
       <div id="controls" class="controls"></div>
@@ -65,6 +73,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/play.js?v=20261210d"></script>
+  <script type="module" src="js/play.js?v=20261210e"></script>
 </body>
 </html>

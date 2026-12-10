@@ -84,8 +84,9 @@ export const ERROR_MESSAGES = {
  * 1つのプレーヤーで「読み込み・再生可否の確認・区間再生」を行う。
  */
 export class SegmentPlayer {
-  constructor(container, { onTime, onSegmentEnd, onStateChange, onError } = {}) {
+  constructor(container, { onTime, onSegmentEnd, onStateChange, onError, controls = true } = {}) {
     this.container = container;
+    this.controls = controls; // false にするとシークバーなどを表示しない（YouTube 公式の controls=0）
     this.onError = onError || (() => {});
     this.waitingPlay = false; // 再生開始（広告の後を含む）を待っている間は停止判定をしない
     this.onTime = onTime || (() => {});
@@ -110,6 +111,8 @@ export class SegmentPlayer {
         playerVars: {
           playsinline: 1,
           rel: 0,
+          controls: this.controls ? 1 : 0,
+          disablekb: this.controls ? 0 : 1,
           origin: window.location.origin,
         },
         events: {

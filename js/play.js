@@ -1,17 +1,17 @@
-import { SegmentPlayer } from './youtube.js?v=20261210d';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210d';
-import { SoundBoard } from './sound.js?v=20261210d';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210d';
+import { SegmentPlayer } from './youtube.js?v=20261210e';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210e';
+import { SoundBoard } from './sound.js?v=20261210e';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210e';
 
 const $ = (sel) => document.querySelector(sel);
 
 // ---- 状態 ----
 // phase:
 //   intro    開始前
-//   problem  問題映像の再生中（重ねる表示なし）
-//   thinking 問題映像の停止後（問題文とカウントダウンを重ねる）
-//   answer   正解映像の再生中（重ねる表示なし）
-//   review   正解映像の停止後（正解文と解説を重ねる）
+//   problem  問題映像の再生中（出題ウィンドウは「再生中」）
+//   thinking 問題映像の停止後（出題ウィンドウに問題文とカウントダウン）
+//   answer   正解映像の再生中（出題ウィンドウは「再生中」）
+//   review   正解映像の停止後（出題ウィンドウに正解文と解説）
 //   error    問題映像を再生できない
 //   result   結果
 const state = {
@@ -71,6 +71,7 @@ async function init() {
   player = new SegmentPlayer($('#player'), {
     onSegmentEnd: handleSegmentEnd,
     onError: handleError,
+    controls: false,
   });
   try {
     await player.init();
@@ -147,7 +148,7 @@ function startThinking() {
     sound.startCountdown(seconds, {
       onTick: (remaining) => {
         state.remaining = remaining;
-        renderOverlay();
+        renderWindow();
       },
       onEnd: () => {},
     });
@@ -217,41 +218,77 @@ function button(label, onClick, cls = '') {
   return b;
 }
 
-/** 動画の上に重ねる表示 */
-function renderOverlay() {
-  const ov = $('#overlay');
-  const showQuestion = state.phase === 'thinking' && !state.playing;
-  const showAnswer = state.phase === 'review' && !state.playing;
-  const showError = state.phase === 'error';
-  ov.hidden = !(showQuestion || showAnswer || showError);
-  if (ov.hidden) return;
+/** 出題ウィンドウ（動画の下） */
+function renderWindow() {
+  const win = $('#qwin');
+  const inQuiz = !['intro', 'result'].includes(state.phase);
+  win.hidden = !inQuiz;
+  if (!inQuiz) return;
 
-  ov.dataset.kind = showAnswer ? 'answer' : showError ? 'error' : 'question';
-  const count = $('#ov-count');
-  count.textContent = '';
+  const question = q();
+  const n = `第${state.index + 1}問`;
+  const replaying = state.playing ? 'もう一度再生中' : '';
+  let label = n;
+  let badge = '';
+  let text = '';
+  let sub = '';
+  let kind = 'question';
+  let waiting = false;
+
+  switch (state.phase) {
+    case 'problem':
+      badge = '問題映像';
+      text = '再生中…';
+      waiting = true;
+      break;
+    case 'thinking':
+      badge = replaying;
+      text = question.problemText;
+      break;
+    case 'answer':
+      label = `${n}　正解`;
+      badge = '正解映像';
+      text = '再生中…';
+      kind = 'answer';
+      waiting = true;
+      break;
+    case 'review':
+      label = `${n}　正解`;
+      badge = replaying;
+      text = question.answerText;
+      sub = question.explanation;
+      kind = 'answer';
+      break;
+    case 'error':
+      text = '動画を再生できませんでした';
+      sub = state.notice;
+      kind = 'error';
+      break;
+    default:
+      break;
+  }
+
+  win.dataset.kind = kind;
+  $('#qwin-label').textContent = label;
+  $('#qwin-state').textContent = badge;
+  $('#qwin-state').hidden = !badge;
+  const t = $('#qwin-text');
+  t.textContent = text;
+  t.dataset.waiting = waiting ? '1' : '';
+  $('#qwin-sub').textContent = sub;
+
+  const count = $('#qwin-count');
   count.dataset.kind = '';
-  $('#ov-sub').textContent = '';
-
-  if (showQuestion) {
-    $('#ov-label').textContent = `第${state.index + 1}問`;
-    $('#ov-text').textContent = q().problemText;
-    if (state.remaining != null) {
-      if (state.remaining > 0) {
-        count.textContent = String(state.remaining);
-        count.dataset.kind = state.remaining <= 3 ? 'soon' : '';
-      } else {
-        count.textContent = '時間切れ';
-        count.dataset.kind = 'over';
-      }
+  if (state.phase === 'thinking' && state.remaining != null) {
+    if (state.remaining > 0) {
+      count.textContent = String(state.remaining);
+      if (state.remaining <= 3) count.dataset.kind = 'soon';
+    } else {
+      count.textContent = '時間切れ';
+      count.dataset.kind = 'over';
     }
-  } else if (showAnswer) {
-    $('#ov-label').textContent = `第${state.index + 1}問　正解`;
-    $('#ov-text').textContent = q().answerText;
-    $('#ov-sub').textContent = q().explanation;
   } else {
-    $('#ov-label').textContent = `第${state.index + 1}問`;
-    $('#ov-text').textContent = '動画を再生できませんでした';
-    $('#ov-sub').textContent = state.notice;
+    count.textContent = '';
   }
 }
 
@@ -261,7 +298,7 @@ function render() {
   $('#btn-prev').disabled = !inQuiz || state.index === 0;
   $('#btn-next').disabled = !inQuiz;
 
-  renderOverlay();
+  renderWindow();
 
   const noticeEl = $('#notice');
   noticeEl.textContent = state.phase === 'error' ? '' : state.notice;
