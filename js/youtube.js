@@ -223,6 +223,11 @@ export class SegmentPlayer {
     this.player?.pauseVideo();
   }
 
+  /** 読み込み中の動画のタイトル */
+  videoTitle() {
+    return this.player?.getVideoData?.()?.title || '';
+  }
+
   currentTime() {
     return this.player?.getCurrentTime?.() ?? 0;
   }

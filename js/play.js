@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210g';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210g';
-import { SoundBoard } from './sound.js?v=20261210g';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210g';
+import { SegmentPlayer } from './youtube.js?v=20261210h';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210h';
+import { SoundBoard } from './sound.js?v=20261210h';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210h';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -229,6 +229,40 @@ function button(label, onClick, cls = '') {
   return b;
 }
 
+/**
+ * 文字が枠に収まるまで文字の大きさを下げる。
+ * 枠の高さは固定なので、文章が長くても動画やボタンの位置は動かない。
+ */
+function fitText(el, maxPx, minPx) {
+  let size = maxPx;
+  el.style.fontSize = `${size}px`;
+  while (size > minPx && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
+    size -= 1;
+    el.style.fontSize = `${size}px`;
+  }
+}
+
+/** 正解画面（プレーヤーと入れ替え） */
+function renderAnswerCard() {
+  const show = state.phase === 'review' && !state.playing;
+  $('#acard').hidden = !show;
+  $('#player').classList.toggle('is-hidden', show);
+  if (!show) return;
+  const question = q();
+  $('#acard-label').textContent = `第${state.index + 1}問　正解`;
+  $('#acard-answer').textContent = question.answerText;
+  $('#acard-expl').textContent = question.explanation;
+  const title = player.videoTitle();
+  $('#acard-credit').textContent = `出典：YouTube${title ? `「${title}」` : ''}`;
+  // 文字の大きさは枠の幅に合わせて決め、長い文章は収まるまで小さくする
+  const w = $('#acard').clientWidth;
+  const answer = $('#acard-answer');
+  const expl = $('#acard-expl');
+  expl.style.fontSize = `${Math.round(w * 0.028)}px`;
+  fitText(answer, Math.round(w * 0.075), Math.round(w * 0.03));
+  fitText(expl, Math.round(w * 0.03), 12);
+}
+
 /** 出題ウィンドウ（動画の下） */
 function renderWindow() {
   const win = $('#qwin');
@@ -266,9 +300,13 @@ function renderWindow() {
     case 'review':
       label = `${n}　正解`;
       badge = replaying;
-      text = question.answerText;
-      sub = question.explanation;
       kind = 'answer';
+      if (state.playing) {
+        text = question.answerText;
+      } else {
+        text = '「正解を再生」で映像に戻ります';
+        waiting = true;
+      }
       break;
     case 'error':
       text = '動画を再生できませんでした';
@@ -301,6 +339,11 @@ function renderWindow() {
   } else {
     count.textContent = '';
   }
+
+  // 文字の大きさ: 待機中の表示は控えめに、問題文・正解は大きく。長ければ収まるまで小さくする
+  const base = $('#qwin').clientWidth;
+  if (waiting) fitText(t, Math.round(Math.min(26, base * 0.034)), 11);
+  else fitText(t, Math.round(Math.min(42, base * 0.05)), 11);
 }
 
 function render() {
@@ -310,14 +353,15 @@ function render() {
   $('#btn-next').disabled = !inQuiz;
 
   renderWindow();
+  renderAnswerCard();
 
   const noticeEl = $('#notice');
   noticeEl.textContent = state.phase === 'error' ? '' : state.notice;
   noticeEl.dataset.kind = state.notice ? 'error' : '';
 
   const items = [];
-  const replayProblem = () => button('問題をもう一度見る', () => playRange('problem'));
-  const replayAnswer = () => button('正解をもう一度見る', () => playRange('answer'));
+  const replayProblem = () => button('問題を再生', () => playRange('problem'));
+  const replayAnswer = () => button('正解を再生', () => playRange('answer'));
   switch (state.phase) {
     case 'problem':
     case 'thinking':
@@ -328,8 +372,10 @@ function render() {
       items.push(replayAnswer(), replayProblem());
       if (state.settings.scoring) {
         const m = state.marks[state.index];
-        const o = button('○ 正解', () => mark('o'), 'mark-btn o');
-        const x = button('× 不正解', () => mark('x'), 'mark-btn x');
+        const o = button('○', () => mark('o'), 'mark-btn o');
+        const x = button('×', () => mark('x'), 'mark-btn x');
+        o.title = '正解';
+        x.title = '不正解';
         o.setAttribute('aria-pressed', String(m === 'o'));
         x.setAttribute('aria-pressed', String(m === 'x'));
         items.push(o, x);
@@ -373,6 +419,11 @@ $('#opt-volume').addEventListener('input', (e) => {
   state.settings.volume = Number(e.target.value) / 100;
   sound.setVolume(state.settings.volume);
   saveSettings(state.settings);
+});
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => state.quiz && render(), 100);
 });
 window.addEventListener('hashchange', () => location.reload());
 

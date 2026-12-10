@@ -8,12 +8,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261210g">
+  <link rel="stylesheet" href="css/style.css?v=20261210h">
 </head>
 <body class="play-body">
   <main class="play">
     <div class="player-frame play-frame">
       <div id="player"></div>
+
+      <!-- 正解画面（正解映像の停止後、プレーヤーを隠して入れ替える。重ねて表示はしない） -->
+      <div id="acard" class="acard" hidden>
+        <p id="acard-label" class="acard-label"></p>
+        <div class="acard-body">
+          <p id="acard-answer" class="acard-answer telop"></p>
+          <p id="acard-expl" class="acard-expl"></p>
+        </div>
+        <p id="acard-credit" class="acard-credit"></p>
+      </div>
 
       <!-- 開始・結果・読み込み失敗の画面 -->
       <div id="cover" class="cover">
@@ -73,6 +83,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/play.js?v=20261210g"></script>
+  <script type="module" src="js/play.js?v=20261210h"></script>
 </body>
 </html>
