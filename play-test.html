@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>動画振り返りクイズ（実験版）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=20261211a">
+</head>
+<body class="play-body">
+  <main class="play">
+    <div class="player-frame play-frame">
+      <div id="player"></div>
+
+      <!-- 正解画面（正解映像の停止後、プレーヤーを隠して入れ替える。重ねて表示はしない） -->
+      <div id="acard" class="acard" hidden>
+        <p id="acard-label" class="acard-label"></p>
+        <div class="acard-body">
+          <p id="acard-answer" class="acard-answer telop"></p>
+          <p id="acard-expl" class="acard-expl"></p>
+        </div>
+        <p id="acard-credit" class="acard-credit"></p>
+      </div>
+
+      <!-- 開始・結果・読み込み失敗の画面 -->
+      <div id="cover" class="cover">
+        <!-- 開始前: 動画の枠に利用規約とプライバシーポリシーを表示する（枠に収まる大きさの文字で） -->
+        <div id="intro" class="intro-terms">
+          <div id="terms" class="terms-text"></div>
+        </div>
+        <div id="result" class="intro" hidden>
+          <p class="intro-kicker">結果</p>
+          <h1 id="result-score"></h1>
+          <ol id="result-list" class="result-list"></ol>
+          <div class="row-buttons center">
+            <button type="button" id="btn-restart" class="primary big">最初からもう一度</button>
+          </div>
+        </div>
+        <div id="fatal" class="intro" hidden>
+          <h1>クイズを開けませんでした</h1>
+          <p id="fatal-message"></p>
+          <p><a href="index.html" class="button-link">エディタを開く</a></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 開始前: 出題ウィンドウの場所に、タイトルと「はじめる」を表示する -->
+    <section id="intro-box" class="intro-box">
+      <div class="intro-box-text">
+        <p class="intro-kicker">動画振り返りクイズ</p>
+        <h1 id="intro-title"></h1>
+        <p id="intro-meta" class="intro-meta"></p>
+        <p class="consent">「はじめる」を押すと、上の利用規約とプライバシーポリシーに同意したものとみなします。</p>
+      </div>
+      <div class="intro-box-buttons">
+        <button type="button" id="btn-start" class="primary big">はじめる</button>
+        <button type="button" id="btn-resume" class="big" hidden></button>
+      </div>
+    </section>
+
+    <!-- 出題ウィンドウ（動画には重ねず、下に表示する） -->
+    <section id="qwin" class="qwin" aria-live="polite">
+      <div class="qwin-head">
+        <span id="qwin-label" class="qwin-label"></span>
+        <span id="qwin-state" class="qwin-state"></span>
+      </div>
+      <div class="qwin-body">
+        <div class="qwin-main">
+          <p id="qwin-text" class="qwin-text telop"></p>
+          <p id="qwin-sub" class="qwin-sub"></p>
+        </div>
+        <p id="qwin-count" class="qwin-count telop"></p>
+      </div>
+    </section>
+
+    <!-- 操作（動画の下に常に表示） -->
+    <div class="control-bar">
+      <div id="controls" class="controls"></div>
+      <p id="notice" class="status"></p>
+      <div class="sub-controls">
+        <span id="progress" class="progress"></span>
+        <button type="button" id="btn-prev">前の問題</button>
+        <button type="button" id="btn-next">次の問題</button>
+        <label class="toggle"><input type="checkbox" id="opt-scoring"> 採点する</label>
+        <label class="toggle"><input type="checkbox" id="opt-sound"> 効果音</label>
+        <label class="toggle">音量 <input type="range" id="opt-volume" min="0" max="100" step="5" aria-label="効果音の音量"></label>
+        <a id="link-edit" class="button-link">このクイズを編集する</a>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/play.js?v=20261211a"></script>
+</body>
+</html>

@@ -101,29 +101,36 @@ export class SegmentPlayer {
     this.timer = null;
   }
 
+  /** プレーヤーの設定（extra で開始位置などを足す） */
+  #playerOptions(extra = {}, onReady = () => {}) {
+    return {
+      width: '100%',
+      height: '100%',
+      videoId: extra.videoId,
+      playerVars: {
+        playsinline: 1,
+        rel: 0,
+        controls: this.controls ? 1 : 0,
+        // キーボード操作は残す（シークバーを消しても、C キーで字幕のオン・オフを切り替えられるように）
+        disablekb: 0,
+        origin: window.location.origin,
+        ...(extra.playerVars || {}),
+      },
+      events: {
+        onReady,
+        onApiChange: () => this.#handleApiChange(),
+        onStateChange: (e) => this.#handleState(e.data),
+        onError: (e) => this.#handleError(e.data),
+      },
+    };
+  }
+
   async init() {
     const YT = await loadYouTubeApi();
     await new Promise((resolve) => {
       const target = document.createElement('div');
       this.container.replaceChildren(target);
-      this.player = new YT.Player(target, {
-        width: '100%',
-        height: '100%',
-        playerVars: {
-          playsinline: 1,
-          rel: 0,
-          controls: this.controls ? 1 : 0,
-          // キーボード操作は残す（シークバーを消しても、C キーで字幕のオン・オフを切り替えられるように）
-          disablekb: 0,
-          origin: window.location.origin,
-        },
-        events: {
-          onReady: () => resolve(),
-          onApiChange: () => this.#handleApiChange(),
-          onStateChange: (e) => this.#handleState(e.data),
-          onError: (e) => this.#handleError(e.data),
-        },
-      });
+      this.player = new YT.Player(target, this.#playerOptions({}, () => resolve()));
     });
     const iframe = this.container.querySelector('iframe');
     if (iframe) iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
@@ -202,6 +209,34 @@ export class SegmentPlayer {
       this.ccOffPending = true;
       this.player.loadVideoById({ videoId, startSeconds: start });
     }
+  }
+
+  /**
+   * 【実験】開始位置を付けたURLでプレーヤーを作り直して、範囲を再生する。
+   * 長い配信アーカイブで、開始位置へのシークの途中に広告が入るのを避けられるかを試すためのもの。
+   */
+  async playRangeFresh(videoId, start, end) {
+    const YT = await loadYouTubeApi();
+    this.stopAt = end;
+    this.waitingPlay = true;
+    this.videoId = videoId;
+    this.ccOffPending = true;
+    try {
+      this.player?.destroy();
+    } catch {
+      /* すでに破棄されている */
+    }
+    const target = document.createElement('div');
+    this.container.replaceChildren(target);
+    this.player = new YT.Player(
+      target,
+      this.#playerOptions(
+        { videoId, playerVars: { start: Math.floor(start), autoplay: 1 } },
+        (e) => e.target.playVideo(),
+      ),
+    );
+    const iframe = this.container.querySelector('iframe');
+    if (iframe) iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   }
 
   playSegment(start, end) {
