@@ -1,12 +1,10 @@
-import { SegmentPlayer } from './youtube.js?v=20261211b';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261211b';
-import { TERMS_HTML } from './terms.js?v=20261211b';
-import { SoundBoard } from './sound.js?v=20261211b';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261211b';
+import { SegmentPlayer } from './youtube.js?v=20261211c';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261211c';
+import { TERMS_HTML } from './terms.js?v=20261211c';
+import { SoundBoard } from './sound.js?v=20261211c';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261211c';
 
 const $ = (sel) => document.querySelector(sel);
-// 【実験】play-test.html で開いたときは、範囲を再生するたびに開始位置付きでプレーヤーを作り直す
-const FRESH_PLAYER = /play-test\.html$/.test(location.pathname);
 
 // ---- 状態 ----
 // phase:
@@ -150,8 +148,7 @@ function playRange(which) {
   const r = q()[which];
   state.playing = which;
   state.notice = '';
-  if (FRESH_PLAYER) player.playRangeFresh(r.videoId, r.start, r.end);
-  else player.playRange(r.videoId, r.start, r.end);
+  player.playRange(r.videoId, r.start, r.end);
   render();
 }
 
