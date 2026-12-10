@@ -1,7 +1,7 @@
-import { SegmentPlayer } from './youtube.js?v=20261210r';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210r';
-import { SoundBoard } from './sound.js?v=20261210r';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210r';
+import { SegmentPlayer } from './youtube.js?v=20261210s';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210s';
+import { SoundBoard } from './sound.js?v=20261210s';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210s';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -95,7 +95,7 @@ async function init() {
 function preloadFont() {
   if (!document.fonts) return;
   const chars = [
-    '再生中…時間切れ▶正解で映像に戻ります0123456789',
+    '再生中…時間切れ0123456789',
     ...state.quiz.questions.flatMap((x) => [x.problemText, x.answerText]),
   ].join('');
   document.fonts.load('900 32px "Noto Sans JP"', [...new Set(chars)].join('')).catch(() => {});
@@ -287,16 +287,13 @@ function renderAnswerCard() {
   const question = q();
   $('#acard-label').textContent = `第${state.index + 1}問　正解`;
   $('#acard-answer').textContent = question.answerText;
-  $('#acard-expl').textContent = question.explanation;
+  $('#acard-expl').textContent = ''; // 解説は下の欄に表示する
   const title = player.videoTitle();
   $('#acard-credit').textContent = `出典：YouTube${title ? `「${title}」` : ''}`;
   // 文字の大きさは枠の幅に合わせて決め、長い文章は収まるまで小さくする
   const w = $('#acard').clientWidth;
   const answer = $('#acard-answer');
-  const expl = $('#acard-expl');
-  expl.style.fontSize = `${Math.round(w * 0.028)}px`;
-  fitText(answer, Math.round(w * 0.075), 8);
-  fitText(expl, Math.round(w * 0.03), 7);
+  fitText(answer, Math.round(w * 0.06), 8);
 }
 
 /** 出題ウィンドウ（動画の下） */
@@ -316,6 +313,11 @@ function renderWindow() {
   let kind = 'question';
   let waiting = false;
 
+  // 下の欄の役割は固定する。
+  //   正解がまだ出ていない間（問題映像・考え時間・正解映像の再生中）: 問題文
+  //   正解が出たあと: 解説（解説が無い問題は問題文）
+  // 正解そのものは、正解映像のあとに上の枠に出す。問題映像をもう一度再生している間は、正解も解説も出さない。
+  let expl = false;
   switch (state.phase) {
     case 'problem':
       badge = state.untilQuestion != null ? '出題まで' : '問題映像';
@@ -327,23 +329,18 @@ function renderWindow() {
       text = question.problemText;
       break;
     case 'answer':
-      label = `${n}　正解`;
       badge = '正解映像';
-      text = '再生中…';
-      kind = 'answer';
-      waiting = true;
+      text = question.problemText;
       break;
     case 'review':
-      label = `${n}　正解`;
       badge = replaying;
-      kind = 'answer';
-      if (state.playing) {
-        // もう一度再生している間は、最初の正解映像のときと同じ表示にする（正解を大きく出さない）
-        text = '再生中…';
-        waiting = true;
+      if (state.playing !== 'problem' && question.explanation.trim()) {
+        label = '解説';
+        text = question.explanation;
+        kind = 'answer';
+        expl = true;
       } else {
-        text = '「▶正解」で映像に戻ります';
-        waiting = true;
+        text = question.problemText;
       }
       break;
     case 'error':
@@ -362,6 +359,7 @@ function renderWindow() {
   const t = $('#qwin-text');
   t.textContent = text;
   t.dataset.waiting = waiting ? '1' : '';
+  t.dataset.expl = expl ? '1' : '';
   $('#qwin-sub').textContent = sub;
 
   const count = $('#qwin-count');
@@ -381,11 +379,11 @@ function renderWindow() {
     count.textContent = '';
   }
 
-  // 文字の大きさ: 待機中の表示は控えめに、問題文・正解は大きく。長ければ収まるまで小さくする
+  // 文字の大きさ: 長ければ収まるまで小さくする（大きくしすぎない）
   const base = $('#qwin').clientWidth;
   if (waiting) fitText(t, Math.round(Math.min(26, base * 0.034)), 7);
-  // 問題文・正解は、テキストエリアを埋める大きさから始めて、収まるまで縮める
-  else fitText(t, Math.round(Math.min(base * 0.09, t.clientHeight * 0.5)), 7);
+  else if (expl) fitText(t, Math.round(Math.min(base * 0.038, t.clientHeight * 0.22)), 7);
+  else fitText(t, Math.round(Math.min(base * 0.05, t.clientHeight * 0.28)), 7);
 }
 
 function render() {

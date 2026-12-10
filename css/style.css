@@ -216,6 +216,8 @@ button.danger { border-color: var(--error); color: var(--error); }
 }
 .qwin[data-kind="answer"] .qwin-text:not([data-waiting="1"]) { color: #fff35c; }
 .qwin-text[data-waiting="1"] { color: #e4e8ee; }
+/* 解説は読み物なので、縁取りのない落ち着いた文字にする */
+.qwin[data-kind] .qwin-text[data-expl="1"] { -webkit-text-stroke: 0; text-shadow: none; font-weight: 700; color: #e4e8ee; line-height: 1.6; }
 .qwin-sub { margin: 8px 0 0; font-size: clamp(15px, 1.6vw, 19px); line-height: 1.55; color: #e4e8ee; white-space: pre-wrap; }
 .qwin-sub:empty { display: none; }
 /* カウントダウンの場所は常に確保する（出題した瞬間に問題文の幅が変わらないように） */
@@ -281,7 +283,7 @@ button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
 .acard-label { margin: 0 0 1.4cqw; font-size: 2.6cqw; font-weight: 700; color: var(--ok); }
 .acard-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2.2cqw; }
 .acard-answer {
-  margin: 0; flex: 0 1 auto; max-height: 55%; overflow: hidden;
+  margin: 0; flex: 0 1 auto; max-height: 100%; overflow: hidden;
   text-align: center; line-height: 1.3; color: #fff35c;
   white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: balance;
 }
