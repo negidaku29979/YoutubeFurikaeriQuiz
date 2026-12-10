@@ -112,7 +112,8 @@ export class SegmentPlayer {
           playsinline: 1,
           rel: 0,
           controls: this.controls ? 1 : 0,
-          disablekb: this.controls ? 0 : 1,
+          // キーボード操作は残す（シークバーを消しても、C キーで字幕のオン・オフを切り替えられるように）
+          disablekb: 0,
           origin: window.location.origin,
         },
         events: {
