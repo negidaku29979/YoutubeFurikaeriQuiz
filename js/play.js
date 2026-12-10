@@ -1,7 +1,8 @@
-import { SegmentPlayer } from './youtube.js?v=20261210v';
-import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210v';
-import { SoundBoard } from './sound.js?v=20261210v';
-import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210v';
+import { SegmentPlayer } from './youtube.js?v=20261210x';
+import { THINK_TIMES, extractShareCode, readShareCode, makeShareUrl } from './quizdata.js?v=20261210x';
+import { TERMS_HTML } from './terms.js?v=20261210x';
+import { SoundBoard } from './sound.js?v=20261210x';
+import { loadSettings, saveSettings, loadProgress, saveProgress, clearProgress } from './storage.js?v=20261210x';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -48,6 +49,7 @@ async function init() {
   state.code = code;
   state.marks = state.quiz.questions.map(() => null);
 
+  $('#terms').innerHTML = TERMS_HTML; // アプリ内で用意した固定の文章
   const title = state.quiz.title || '動画振り返りクイズ';
   document.title = `${title}｜動画振り返りクイズ`;
   $('#intro-title').textContent = title;
@@ -307,6 +309,7 @@ function renderWindow() {
   const win = $('#qwin');
   const inQuiz = !['intro', 'result'].includes(state.phase);
   win.hidden = !inQuiz;
+  $('#intro-box').hidden = state.phase !== 'intro';
   if (!inQuiz) return;
 
   const question = q();
@@ -401,6 +404,13 @@ function renderWindow() {
   else fitText(t, Math.round(Math.min(base * 0.05, t.clientHeight * 0.28)), 7);
 }
 
+/** 開始前: 利用規約の文字を、動画の枠に収まる大きさにする（スクロールさせない） */
+function fitTerms() {
+  const el = $('#terms');
+  if ($('#cover').hidden || $('#intro').hidden || !el.clientHeight) return;
+  fitText(el, 16, 6);
+}
+
 function render() {
   const inQuiz = !['intro', 'result'].includes(state.phase);
   $('#progress').textContent = state.quiz && inQuiz ? `第${state.index + 1}問 / 全${total()}問` : '';
@@ -409,6 +419,7 @@ function render() {
 
   renderWindow();
   renderAnswerCard();
+  fitTerms();
 
   const noticeEl = $('#notice');
   noticeEl.textContent = state.phase === 'error' ? '' : state.notice;

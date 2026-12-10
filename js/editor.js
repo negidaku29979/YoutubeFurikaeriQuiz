@@ -1,4 +1,4 @@
-import { SegmentPlayer, parseVideoId, parseStartParam } from './youtube.js?v=20261210v';
+import { SegmentPlayer, parseVideoId, parseStartParam } from './youtube.js?v=20261210x';
 import {
   THINK_TIMES,
   formatTime,
@@ -10,8 +10,9 @@ import {
   makeShareUrl,
   extractShareCode,
   readShareCode,
-} from './quizdata.js?v=20261210v';
-import { loadDraft, saveDraft } from './storage.js?v=20261210v';
+} from './quizdata.js?v=20261210x';
+import { TERMS_HTML } from './terms.js?v=20261210x';
+import { loadDraft, saveDraft } from './storage.js?v=20261210x';
 
 const DISCORD_LIMIT = 2000;
 const $ = (sel) => document.querySelector(sel);
@@ -533,6 +534,7 @@ $('#btn-import-no').addEventListener('click', () => {
 });
 
 // ---- 初期表示 ----
+$('#terms').innerHTML = TERMS_HTML; // アプリ内で用意した固定の文章
 renderQuestion();
 // プレイ画面の「このクイズを編集する」から来た場合
 if (location.hash.length > 1) offerImport(location.hash);

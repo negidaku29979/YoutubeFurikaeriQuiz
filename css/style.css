@@ -303,6 +303,35 @@ button.big { min-height: 52px; padding: 10px 22px; font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .acard-answer.pop { animation: none; } }
 .acard-credit { margin: 1cqw 0 0; font-size: max(12px, 1.5cqw); color: #c8ced8; text-align: right; }
 
+/* 開始前: 動画の枠に利用規約とプライバシーポリシー、下の欄にタイトルと「はじめる」 */
+.intro-terms { position: absolute; inset: 0; padding: 2.4cqw 3.2cqw; }
+.terms-text { height: 100%; overflow: hidden; line-height: 1.55; color: #e4e8ee; text-align: left; }
+.terms-text h3 { margin: .5em 0 .2em; font-size: 1.1em; color: #ffffff; }
+.terms-text h3:first-child { margin-top: 0; }
+.terms-text ol { margin: 0; padding-left: 1.4em; }
+.terms-text a, .terms-box a { color: #9fd3ff; }
+.terms-meta { margin: .4em 0 0; color: #d0d5dd; }
+.intro-box {
+  margin-top: 10px; height: var(--qwin-h);
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 18px; background: #0d1017; border: 3px solid var(--accent); border-radius: 10px;
+}
+.intro-box-text { flex: 1; min-width: 0; }
+.intro-box .intro-kicker { margin: 0; font-size: 14px; color: var(--accent); font-weight: 700; }
+.intro-box h1 { margin: 2px 0; font-size: clamp(18px, 2.4vw, 28px); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intro-box .intro-meta { margin: 0; font-size: 14px; color: #d0d5dd; }
+.consent { margin: 4px 0 0; font-size: 13px; color: #e4e8ee; }
+.intro-box-buttons { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.terms-box {
+  padding: 10px 16px; background: #0d1017; border: 1px solid var(--line); border-radius: 10px;
+  font-size: 13px; line-height: 1.6; color: #e4e8ee; overflow-y: auto;
+}
+.terms-box h3 { margin: 6px 0 4px; font-size: 14px; color: #ffffff; }
+.terms-box ol { margin: 0 0 6px; padding-left: 1.4em; }
+.editor-terms { margin: 8px 0 0; font-size: 14px; }
+.editor-terms summary { cursor: pointer; color: #9fd3ff; }
+.editor-terms .terms-box { height: auto; max-height: 50vh; margin-top: 8px; }
+
 /* ---- 縦長の画面（スマートフォンの縦持ちなど） ---- */
 @media (orientation: portrait) {
   /* 出題ウィンドウを縦に高くして、画面下の余白を使う */
